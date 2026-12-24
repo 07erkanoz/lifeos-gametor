@@ -1,0 +1,1 @@
+{ "mcpServers": { "gametor": { "command": "node", "args": ["motor/bin/gametor.mjs", "mcp"] } } }

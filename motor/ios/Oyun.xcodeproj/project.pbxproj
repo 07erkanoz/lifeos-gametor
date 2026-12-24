@@ -1,0 +1,22 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A00000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Oyun.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000002 = {isa = PBXFileSystemSynchronizedRootGroup; explicitFolders = (www, ); path = Oyun; sourceTree = "<group>"; };
+		A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000002, A00000000000000000000004, ); sourceTree = "<group>"; };
+		A00000000000000000000004 = {isa = PBXGroup; children = (A00000000000000000000001, ); name = Products; sourceTree = "<group>"; };
+		A00000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000006 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000007 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000008 = {isa = PBXNativeTarget; buildConfigurationList = A0000000000000000000000B; buildPhases = (A00000000000000000000005, A00000000000000000000006, A00000000000000000000007, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A00000000000000000000002, ); name = Oyun; productName = Oyun; productReference = A00000000000000000000001; productType = "com.apple.product-type.application"; };
+		A00000000000000000000009 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600; }; buildConfigurationList = A0000000000000000000000C; developmentRegion = tr; hasScannedForEncodings = 0; knownRegions = (tr, Base, ); mainGroup = A00000000000000000000003; productRefGroup = A00000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000008, ); };
+		A0000000000000000000000A = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = "@KOD@"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "@AD@"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = "@YON@"; IPHONEOS_DEPLOYMENT_TARGET = 16.0; MARKETING_VERSION = "@SURUM@"; PRODUCT_BUNDLE_IDENTIFIER = "@KIMLIK@"; PRODUCT_NAME = Oyun; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		A0000000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000A, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A0000000000000000000000C = {isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000D, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A0000000000000000000000D = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
+	};
+	rootObject = A00000000000000000000009;
+}

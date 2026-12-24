@@ -1,0 +1,5 @@
+// Oyunu Blender referans kameralarına oturtup kare yakalar.  node tests/compare.mjs [harita] [kalite]
+import { open } from 'gametor/sina'; import fs from 'fs'; const m = process.argv[2] || 'vadi', q = process.argv[3] || 'high'; fs.mkdirSync('work/cmp', { recursive: true }); const cams = JSON.parse(fs.readFileSync(`work/maps/${m}/cams.json`));
+const g = await open(`q=${q}&map=${m}&nogov`); await g.page.evaluate(() => { __g.show('play'); document.querySelector('.hud').style.display = 'none'; __g.setWeather('gunes', true); });
+for (const c of cams) { const b = ([x, y, z]) => [x, z, -y]; await g.page.evaluate((c) => { __g.freeze(c); window.__step = 1e-5; }, { truck: [...b(c.truck), c.truck[3]], pos: b(c.pos), target: b(c.target), fov: c.fov * Math.PI / 180 }); await g.page.waitForTimeout(500); await g.page.screenshot({ path: `work/cmp/${m}_${c.tag}.png` }); }
+console.log(JSON.stringify(await g.page.evaluate(() => __g.report())), g.errs.filter((e) => !/404/.test(e)).join('\n')); await g.close();

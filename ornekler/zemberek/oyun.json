@@ -1,0 +1,10 @@
+{
+  "ad": "Zemberek",
+  "kimlik": "com.maket.zemberek",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "zemberek.local",
+  "yon": "yatay",
+  "haritalar": ["golet"],
+  "paylasilan": ["../../motor/ortak"]
+}

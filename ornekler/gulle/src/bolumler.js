@@ -1,0 +1,6 @@
+// [model, kimlik, x, y (tezgâh üstünden kütle merkezi), z, ek alanlar]
+export const BOLUM = [
+  { ad: 'Kule', atis: 4, cisim: [['kutu', 'k1', -.55, .5, 0], ['kutu', 'k2', .55, .5, 0], ['kalas', 'l1', 0, 1.125, 0], ['kutu', 'k3', 0, 1.75, 0], ['teneke', 't1', -1, 1.7, 0], ['teneke', 't2', 1, 1.7, 0], ['teneke', 't3', 0, 2.7, 0]] },
+  { ad: 'Tahterevalli', atis: 5, cisim: [['kutu', 'destek', 0, .5, 0, { mass: 60 }], ['kalas', 'kol', 0, 1.18, 0], ['teneke', 't1', -1.1, 1.76, 0], ['teneke', 't2', 1.1, 1.76, 0], ['kutu', 'k1', -3.6, .5, -1], ['kutu', 'k2', -3.6, 1.5, -1], ['teneke', 't3', -3.6, 2.45, -1], ['kutu', 'k3', 3.6, .5, -1], ['teneke', 't4', 3.6, 1.45, -1]], eklem: [{ type: 'hinge', a: 'kol', b: 'destek', at: [0, 1.03, 0], axis: [0, 0, 1], limit: [-.3, .3] }] },
+  { ad: 'Kapı ve sarkaç', atis: 6, cisim: [['kutu', 's1', -1.2, .5, 1], ['kutu', 's2', -1.2, 1.5, 1], ['kutu', 's3', -1.2, 2.5, 1], ['kutu', 's4', 1.2, .5, 1], ['kutu', 's5', 1.2, 1.5, 1], ['kutu', 's6', 1.2, 2.5, 1], ['kalas', 'ust', 0, 3.125, 1, { mass: 20 }], ['kutu', 'sarkac', 0, 1.1, 1, { mass: 18 }], ['teneke', 't1', -.8, .45, -1.4], ['teneke', 't2', 0, .45, -1.4], ['teneke', 't3', .8, .45, -1.4], ['teneke', 't4', -1, 3.7, 1], ['teneke', 't5', 1, 3.7, 1]], eklem: [{ type: 'rope', a: 'sarkac', b: 'ust', length: 2.025 }] },
+];

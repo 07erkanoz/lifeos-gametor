@@ -1,0 +1,89 @@
+// LifeOS GameTor API tipleri. import { ... } from 'gametor'
+// Birimler: metre, kilogram, saniye, radyan. +Y yukarı, ileri = -Z (yaw 0). Dörtlü: [x, y, z, w].
+export type Vec3 = [number, number, number];
+export type Quat = [number, number, number, number];
+export type Mat4 = Float32Array;
+
+/** Hazır oyun kabuğu: menü, ayarlar, mola, sonuç, dokunmatik düzen, hava, ses. Yeni oyunun giriş noktası. */
+export interface ShellOptions {
+  title: string; intro?: string;
+  /** oyun.json haritalar listesindeki ad */
+  map: string;
+  weather?: 'gunes' | 'bulut' | 'yagmur' | 'sis' | 'aksam' | 'gece';
+  /** ekrandaki düğmeler; step'e gelen girdide aynı adla 0..1 değer olur */
+  buttons?: Record<string, { label: string; keys?: string[]; mouse?: boolean; look?: boolean; big?: boolean }>;
+  /** sürükleme/fare ile bakış (piksel) */
+  look?(dx: number, dy: number): void;
+  cross?: boolean; menuYaw?: number; menuDist?: number; /** false: oyun S.far alanını kendi verir */ blur?: boolean;
+  renderer?: { box?: [number, number] }; world?: { pad?: { r: number; h: number } | null; solid?: Record<string, number> }; audio?: typeof Audio;
+  /** harita yüklenince bir kez (sh.world hazır) */ setup(sh: Shell): void | Promise<void>;
+  /** her yeni oyunda: durumu sıfırla */ start(sh: Shell): void;
+  /** 120 Hz oyun kuralı. i.x sağ +, i.y aşağı + (ileri = -1) */ step(dt: number, i: { x: number; y: number; [button: string]: number }): void;
+  /** her karede çizilecek sahne; menüde de çağrılır */ scene(dt: number): Scene;
+  hud?(dt: number): void;
+}
+export interface Scene { eye: Vec3; target: Vec3; fov: number; focus: number; /** ışık/gölge merkezi, genelde oyuncu */ heroP: Vec3; heroInv?: Mat4; dyn: Draw[]; marks?: { p: Vec3; r: number; c: [number, number, number, number] }[]; trail?: any[]; far?: [number, number]; dofK?: number; hl?: number; hlP?: Vec3; hlD?: Vec3; /** güneş gölgesi alanının merkezi ve yarıçapı (varsayılan heroP, 7 m) */ shadowP?: Vec3; shadowR?: number; /** temas karartması küreleri [x, y, z, r]; verilmezse dyn'den üretilir, [] kapatır */ blobs?: number[][]; }
+/** Hareketli model çizimi. id: assets.ASSETS anahtarı. Model kökü Blender'daki (0,0,0). Blender +Y yönü oyunda ileri (-Z) olur. */
+export interface Draw { id: string; mat: Mat4; lod?: number; glow?: number; own?: number; tint?: any; noShadow?: boolean; }
+export class Shell {
+  constructor(o: ShellOptions); boot(): Promise<this>;
+  state: 'load' | 'menu' | 'play' | 'panel' | 'res'; app: App; world: World; map: any; snd: Audio; parts: Particles; weather: Weather;
+  /** kalıcı kayıt nesnesi; değiştirince store() */ save: any; store(): void;
+  toast(text: string, seconds?: number): void; card(title: string, sub: string): void; bar(k: number): void; center(text: string): void; hurt(): void;
+  end(o: { title: string; stars?: 0 | 1 | 2 | 3; rows?: [string, string | number][] }): void; play(now?: boolean): void;
+  /** kumandayı koda verir (sınama, demo): (dt) => girdi; null oyuncuya döner */ auto: null | ((dt: number) => any);
+  /** window.__g üstünden sınama ve ajanlara canlı alan açar: sh.boot().then(() => sh.expose({ get me() { return me; } })) */ expose(o: object): this;
+}
+
+/** Çatı: döngü, harita yükleme, kalite yönetimi. Shell kullanan oyun buna yalnız sh.app ile erişir. */
+export class App { time: number; alpha: number; map: any; loadMap(id: string): Promise<World>; setTier(t: 'auto' | 'low' | 'mid' | 'high'): void; pose(prev: { p: Vec3; q: Quat }, p: Vec3, q: Quat): { p: Vec3; q: Quat }; report(): any; }
+
+/** Pişmiş haritanın fizik yüzü: arazi, su, köprü, katılar, yol ağı. */
+export class World { S: number; map: any; /** hareketli katılar */ dyn: any[]; height(x: number, z: number): number; /** köprü dahil yürünebilir kot */ top(x: number, z: number): number; /** su yüzeyi kotu; height'tan büyükse orada su var */ water(x: number, z: number): number; type(x: number, z: number): number; near(x: number, z: number, r: number): Iterable<any>; ground(x: number, z: number, yref: number, out: any): { y: number; t: number }; route(x0: number, z0: number, x1: number, z1: number): { pts: Vec3[]; len: number }; along(stops: Vec3[], o?: { every?: number; min?: number; max?: number; side?: number }): Vec3[]; }
+
+/** Genel katı cisim fiziği. Çizimden ve haritadan bağımsızdır, Node'da da çalışır. */
+export interface ShapeDef { shape?: 'box' | 'sphere' | 'capsule' | 'cylinder' | 'hull'; /** box: tam ölçü */ size?: Vec3; /** sphere, capsule, cylinder */ r?: number; /** capsule (uçlar dahil), cylinder: boy (Y ekseni) */ h?: number; sides?: number; /** hull: dışbükey */ verts?: Vec3[]; faces?: number[][]; offset?: Vec3; rot?: Quat; }
+export interface BodyDef extends ShapeDef {
+  id?: string; type?: 'dynamic' | 'static' | 'kinematic'; /** kütle merkezi */ p?: Vec3; q?: Quat; yaw?: number; v?: Vec3; w?: Vec3;
+  /** birden çok şekil = bileşik cisim */ shapes?: ShapeDef[]; mass?: number; /** kg/m³, varsayılan 500 (yüzer) */ density?: number; friction?: number; bounce?: number; roll?: number; drag?: number; spin?: number; gravity?: number;
+  layer?: number; mask?: number; /** çarpmaz, onEnter/onExit üretir */ sensor?: boolean; /** Character/Vehicle bunu görmesin */ ghost?: boolean; lock?: 'rotation' | 'plane'; data?: any;
+  onHit?(other: Body, e: { speed: number; impulse: number; p: Vec3; n: Vec3 }): void; onEnter?(b: Body): void; onExit?(b: Body): void;
+}
+export class Body { id: string; p: Vec3; q: Quat; v: Vec3; w: Vec3; mass: number; speed: number; sleep: boolean; lo: Vec3; hi: Vec3; /** 0..1 suya batma */ wet: number; data: any; impulse(j: Vec3, at?: Vec3): this; force(f: Vec3, at?: Vec3): this; torque(t: Vec3): this; set(p: Vec3, q?: Quat): this; /** kinematik hedef */ moveTo(p: Vec3, q?: Quat): this; velAt(p: Vec3): Vec3; wake(): this; /** çizim matrisi; off: model kökünün kütle merkezine göre yeri */ mat(app?: App, off?: Vec3, scale?: number): Mat4; }
+export interface JointDef { type?: 'ball' | 'hinge' | 'fixed' | 'spring' | 'rope'; a: Body | string; /** verilmezse dünyaya bağlanır */ b?: Body | string; /** dünya noktası */ at?: Vec3; atA?: Vec3; atB?: Vec3; axis?: Vec3; motor?: { speed: number; torque?: number }; limit?: [number, number]; length?: number; k?: number; damp?: number; /** bu kuvvette (N) kopar */ break?: number; onBreak?(): void; collide?: boolean; }
+export class Physics {
+  /** world: harita; floor: düz zemin kotu; every: 2 → 120 Hz döngüde 60 Hz çözüm (yarı maliyet) */
+  constructor(o?: { world?: World; floor?: number; gravity?: Vec3; iterations?: number; maxBodies?: number; every?: number });
+  /** Character ve Vehicle cisimlere çarpsın ve onları itsin */ bind(world?: World): this;
+  bodies: Body[]; joints: any[]; /** son adımın olayları */ events: { type: 'hit' | 'enter' | 'exit' | 'break'; [k: string]: any }[]; stats: any;
+  add(b: BodyDef): Body; get(id: string): Body | undefined; remove(b: Body | string): void; clear(): void; joint(j: JointDef): any; unjoint(j: any): void; angle(j: any): number;
+  /** her oyun adımında bir kez */ step(dt: number): any[]; load(s: { bodies?: BodyDef[]; joints?: JointDef[] }): this; snapshot(): { id: string; p: Vec3; q: Quat; speed: number; sleep: boolean }[];
+  raycast(p: Vec3, d: Vec3, max?: number, o?: { mask?: number; skip?: Body }): { t: number; p: Vec3; n: Vec3; body: Body } | null; overlap(p: Vec3, r: number, mask?: number): Body[]; /** power: kg·m/s */ explode(p: Vec3, r: number, power: number, mask?: number): Body[];
+}
+export function makeShape(o: ShapeDef): any;
+
+/** Yürüyen/zıplayan silindir karakter (oyuncu ve düşman). p = ayak noktası. */
+export class Character { constructor(world: World, spec?: Partial<{ r: number; h: number; mass: number; speed: number; run: number; accel: number; air: number; gravity: number; jump: number; jumps: number; step: number; slope: number; /** 2.5B: karakter hep bu z hattında kalır */ lane: number }>); p: Vec3; v: Vec3; yaw: number; q: Quat; prev: any; /** yerde mi */ on: boolean; /** bu adımda zıpladı */ jumped: boolean; /** iniş hızı */ landed: number; /** su derinliği */ wade: number; base: any; reset(p: Vec3, yaw?: number): void; impulse(v: Vec3): void; speed(): number; fwd(): Vec3; /** x, z: dünya yönü (0..1) */ step(i: { x?: number; z?: number; run?: boolean; jump?: boolean; face?: number }, dt: number): void; }
+/** Belirli yolda giden, üstündekini taşıyan tabla. path(t) üst yüz merkezini verir; her adımda step(t, dt). */
+export class Mover { constructor(world: World, o: { hx?: number; hz?: number; r?: number; h?: number; yaw?: number; path(t: number): Vec3 }); p: Vec3; vel: Vec3; step(t: number, dt: number): void; }
+/** Dört tekerlekli araç; TRUCK tablosu gibi spec ile kamyon, araba, kart olur. */
+export class Vehicle { constructor(world: World, spec?: any); p: Vec3; q: Quat; v: Vec3; wheels: any[]; prev: any; imp: number; reset(p: Vec3, yaw: number): void; step(i: { steer: number; gas: number; brake: number }): void; speed(): number; fwd(): Vec3; }
+export const TRUCK: any;
+/** Küçük varlık listesi: düşman, mermi, toplanabilir. {p, kind?, r?, h?, step?, draw?, dead?} */
+export class Entities { add<T>(e: T): T; clear(): void; of(kind: string): any[]; near(p: Vec3, r: number, kind?: string): any[]; step(dt: number): void; dyn(): Draw[]; }
+/** Işın: harita + katılar + hedefler ({p, r, h}). h.solid.body bağlı fizik cismidir. */
+export function raycast(world: World, p: Vec3, dir: Vec3, max?: number, targets?: any[]): { t: number; p: Vec3; n: Vec3; target?: any; solid?: any } | null;
+export function visible(world: World, a: Vec3, b: Vec3): boolean;
+
+/** Araç takip kamerası */ export class ChaseCamera { constructor(o?: any); snap: boolean; update(dt: number, h: { p: Vec3; fwd: Vec3; speed: number; bump?: number }, world: World, o: { time: number; asp: number; orbit?: boolean; wide?: boolean }): void; shake(v: number): void; scene(): any; }
+/** Üçüncü şahıs kamera; dir(x, y) topuz yönünü dünyaya çevirir */ export class OrbitCamera { constructor(o?: { dist?: number; pitch?: number; aim?: number; fov?: number }); yaw: number; pitch: number; snap: boolean; look(dx: number, dy: number): void; dir(x: number, y: number): { x: number; z: number }; update(dt: number, h: { p: Vec3; yaw: number; speed: number }, world: World): void; scene(): any; }
+/** 2.5B yandan bakış. update'e {p, vx, on} ver; min/max kameranın x sınırı */ export class SideCamera { constructor(o?: { dist?: number; up?: number; aim?: number; fov?: number; lead?: number; min?: number; max?: number; tilt?: number }); snap: boolean; dir(x: number, y?: number): { x: number; z: number }; update(dt: number, h: { p: Vec3; vx?: number; on?: boolean }, world?: World): void; scene(): any; }
+/** Ayak yerleştirme: basan ayak yerinde kalır, zemine ve eğime oturur. update çizimde çağrılır; {foot, q, leg} döner (leg: kökten aşağı boy 1 bacak modeli) */ export class Feet { constructor(world: World, o?: { hips?: Vec3[]; len?: number; stride?: number; lift?: number }); bob: number; onStep?: (p: Vec3, speed: number) => void; reset(): void; update(dt: number, c: Character, pose: { p: Vec3; q: Quat }): { hip: Vec3; foot: Vec3; n: Vec3; leg: Mat4; q: Quat }[]; }
+/** Birinci şahıs kamera; hold() elde tutulan nesnenin matrisi */ export class FirstPerson { constructor(o?: { eye?: number; fov?: number; sens?: number }); p: Vec3; yaw: number; pitch: number; kick: number; look(dx: number, dy: number): void; dir(): Vec3; update(dt: number, p: Vec3, speed: number, on: boolean): void; hold(offset: Vec3, scale?: number): Mat4; scene(): any; }
+export const BLUR: any;
+/** Hava geçişi */ export class Weather { constructor(id?: string, table?: any); w: any; set(id: string, now?: boolean): void; }
+/** CPU parçacıkları (en çok 390). Renk [r, g, b, a]. */ export class Particles { emit(p: Vec3, v: Vec3, size: number, color: number[], life: number, gravity?: number): void; burst(p: Vec3, n: number, speed: number, size: number, color: number[], life?: number, gravity?: number): void; }
+/** Sentez ses */ export class Audio { tone(freq: number, dur?: number, vol?: number, type?: OscillatorType, delay?: number, freqEnd?: number): void; thud(v: number): void; coin(): void; pickup(): void; deliver(n: number): void; click(): void; }
+/** Matematik: M.add, sub, mul, mad(a, b, s) = a + b*s, dot, cross, norm, len, lerp, clamp, qaxis(eksen, açı), qyaw, qmul(a, b), qrot(q, v), trs(p, q, ölçek), inv */
+export const M: any;
+export const $: (css: string) => any; export function time(sec: number): string; export function minimap(cv: HTMLCanvasElement, map: any, o: any): void;

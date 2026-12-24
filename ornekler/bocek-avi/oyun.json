@@ -1,0 +1,10 @@
+{
+  "ad": "Böcek Avı",
+  "kimlik": "com.gametor.bocekavi",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "bocekavi.local",
+  "yon": "yatay",
+  "haritalar": ["bahce"],
+  "paylasilan": ["../../motor/ortak"]
+}

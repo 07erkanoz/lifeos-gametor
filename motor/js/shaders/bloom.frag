@@ -1,0 +1,2 @@
+precision highp float; in vec2 vUV; out vec4 o; uniform sampler2D tC; uniform vec2 uPx; uniform float uT;
+void main(){ vec3 s = texture(tC,vUV).rgb*4.; s += texture(tC,vUV+uPx*vec2(1,1)).rgb+texture(tC,vUV+uPx*vec2(-1,1)).rgb+texture(tC,vUV+uPx*vec2(1,-1)).rgb+texture(tC,vUV+uPx*vec2(-1,-1)).rgb; s *= .125; if(uT>0.){ float l = max(s.r,max(s.g,s.b)); s *= smoothstep(uT,uT*2.5,l); s = min(s,vec3(8.)); } o = vec4(s,1.); }

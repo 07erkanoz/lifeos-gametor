@@ -1,0 +1,13 @@
+{
+  "name": "gulle",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "derle": "gametor derle",
+    "sun": "gametor sun",
+    "apk": "gametor apk"
+  },
+  "dependencies": {
+    "gametor": "file:../../motor"
+  }
+}

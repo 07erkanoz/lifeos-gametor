@@ -1,0 +1,14 @@
+{
+  "ad": "Gülle",
+  "kimlik": "com.gametor.gulle",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "gulle.local",
+  "yon": "yatay",
+  "haritalar": [
+    "ilk"
+  ],
+  "paylasilan": [
+    "../../motor/ortak"
+  ]
+}

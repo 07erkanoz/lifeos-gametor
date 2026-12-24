@@ -1,0 +1,12 @@
+{
+  "fener": {
+    "dosya": "modeller/fener.glb",
+    "boy": 2.9,
+    "yon": 0,
+    "ucgen": 1100,
+    "doku": 512,
+    "kati": "silindir",
+    "lisans": "CC0-1.0",
+    "kaynak": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern"
+  }
+}

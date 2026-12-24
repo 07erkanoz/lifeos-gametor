@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+// Bütün oyunlar bu kabuğu paylaşır. Değerler `gametor apk` tarafından oyun.json'dan verilir.
+def proje = file(property('gametor.proje'))
+layout.buildDirectory = new File(proje, 'build/android')
+android {
+  namespace 'com.gametor.kabuk'
+  compileSdk 36
+  defaultConfig {
+    applicationId property('gametor.kimlik'); minSdk 26; targetSdk 36; versionCode property('gametor.kod') as int; versionName property('gametor.surum')
+    resValue 'string', 'ad', '"' + property('gametor.ad') + '"'; resValue 'string', 'adres', property('gametor.adres'); manifestPlaceholders = [yon: property('gametor.yon')]
+  }
+  buildFeatures { resValues true }
+  sourceSets { main { assets.srcDirs = [new File(proje, 'build/www-android')]; res.srcDirs += new File(proje, 'build/res-android') } }
+  signingConfigs { if (findProperty('gametor.anahtar')) magaza { storeFile file(property('gametor.anahtar')); storePassword System.getenv('GAMETOR_ANAHTAR_SIFRE'); keyAlias property('gametor.takma'); keyPassword System.getenv('GAMETOR_ANAHTAR_SIFRE') } }
+  buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'; signingConfig findProperty('gametor.anahtar') ? signingConfigs.magaza : signingConfigs.debug } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  // Dokular zaten sıkıştırılmış; açmadan okunsun diye pakete ham konur
+  androidResources { noCompress 'tex', 'bin' }
+}

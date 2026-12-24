@@ -1,0 +1,22 @@
+{
+  "name": "yosun-postasi",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "uret": "gametor uret",
+    "derle": "gametor derle",
+    "sun": "gametor sun",
+    "test": "bash tests/hepsi.sh",
+    "apk": "gametor apk"
+  },
+  "dependencies": {
+    "gametor": "file:motor"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "sharp": "^0.35.6"
+  },
+  "license": "MIT"
+}

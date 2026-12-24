@@ -1,0 +1,10 @@
+{
+  "ad": "Fener Yolu",
+  "kimlik": "com.gametor.feneryolu",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "feneryolu.local",
+  "yon": "yatay",
+  "haritalar": ["yol"],
+  "paylasilan": ["../../motor/ortak", "../zemberek/work", "../bocek-avi/work"]
+}

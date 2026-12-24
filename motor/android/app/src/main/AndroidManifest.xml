@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+  <application android:label="@string/ad" android:icon="@mipmap/ikon" android:theme="@style/Tema" android:appCategory="game" android:hardwareAccelerated="true" android:allowBackup="true" android:enableOnBackInvokedCallback="true">
+    <activity android:name="com.gametor.kabuk.Oyun" android:exported="true" android:launchMode="singleTask" android:screenOrientation="${yon}" android:resizeableActivity="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection">
+    </activity>
+    <activity-alias android:name="${applicationId}.Oyun" android:targetActivity="com.gametor.kabuk.Oyun" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+  </application>
+</manifest>

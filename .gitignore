@@ -1,0 +1,14 @@
+node_modules
+work/
+public/
+build/
+motor/tools/
+motor/ortak/
+motor/android/.gradle/
+motor/android/**/build/
+__pycache__/
+.atolye/
+.claude/
+*.log
+*.jks
+*.keystore

@@ -1,0 +1,8 @@
+{
+  "ad": "Yosun Postası",
+  "kimlik": "com.yosunpostasi.oyun",
+  "surum": "0.2.0",
+  "surumKodu": 2,
+  "adres": "oyun.yosunpostasi.local",
+  "haritalar": ["vadi", "gecit"]
+}

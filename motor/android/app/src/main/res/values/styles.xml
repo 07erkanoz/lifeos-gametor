@@ -1,0 +1,1 @@
+<resources><style name="Tema" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@color/zemin</item><item name="android:windowLayoutInDisplayCutoutMode" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="28">shortEdges</item></style><color name="zemin">#1d1812</color></resources>

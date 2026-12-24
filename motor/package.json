@@ -1,0 +1,30 @@
+{
+  "name": "gametor",
+  "version": "0.2.0",
+  "description": "Kendi WebGL2 oyun motorumuz. Blender Python ile varlık üretimi, Cycles ışık pişirme, araç ve karakter fiziği, çok platformlu paketleme.",
+  "type": "module",
+  "main": "js/index.js",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./js/index.js"
+    },
+    "./hava": "./js/weather.js",
+    "./dunya": "./js/world.js",
+    "./fizik": "./js/vehicle.js",
+    "./sina": "./test/lib.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "gametor": "bin/gametor.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0"
+  },
+  "optionalDependencies": {
+    "playwright": "^1.66.1"
+  },
+  "types": "index.d.ts",
+  "license": "MIT"
+}

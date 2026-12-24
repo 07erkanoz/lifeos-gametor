@@ -1,0 +1,11 @@
+// Tarayıcı sınama yardımcıları: oyun klasöründe çalışır. open(sorgu, {w, h, mobile}) -> {page, errs, touch, tap, close}
+import { createRequire } from 'module'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url'; const { chromium } = createRequire(process.cwd() + '/x.js')('playwright'), BIN = fileURLToPath(new URL('../bin/gametor.mjs', import.meta.url));
+export async function open(q = '', { w = 1280, h = 720, dpr = 1, mobile = false, port = 8123 + Math.floor(Math.random() * 800) } = {}) {
+  const srv = spawn('node', [BIN, 'sun', String(port)], { stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise((r) => srv.stdout.once('data', r));
+  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', headless: true, args: ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--enable-gpu', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: mobile, isMobile: mobile }); const page = await ctx.newPage(); const errs = []; page.on('console', (m) => { if (m.type() === 'error' || /GL_|WebGL/.test(m.text())) errs.push(m.text().slice(0, 600)); }); page.on('pageerror', (e) => errs.push(String(e).slice(0, 600))); await page.goto(`http://127.0.0.1:${port}/?${q}`);
+  await page.waitForFunction(() => window.__g || window.__err, null, { timeout: 60000 }); const e = await page.evaluate(() => window.__err); if (e) errs.push(e); // çok parmaklı dokunuş: her çağrıda ekrandaki parmakların tam listesi
+  let cdp, on = false; const touch = async (pts) => { if (!pts.length && !on) return; cdp ??= await ctx.newCDPSession(page); const type = !pts.length ? 'touchEnd' : on ? 'touchMove' : 'touchStart'; on = pts.length > 0; await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts }); };
+  const box = (q) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width }; }, q), tap = async (q) => { const b = await box(q); await page.touchscreen.tap(b.x, b.y); };
+  return { page, errs, touch, box, tap, close: async () => { await br.close(); srv.kill(); } };
+}
