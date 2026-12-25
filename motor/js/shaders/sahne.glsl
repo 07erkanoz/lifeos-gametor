@@ -14,7 +14,7 @@ float haritaGolge(int i, vec3 p){ vec4 c = uIM[i]*vec4(p,1.); if(c.w<.05) return
 #endif
   for(int j=0;j<N;j++){ float a = a0+float(j)*2.4, m = sqrt((float(j)+.5)/float(N))*R; s += texture(tIsikG,vec4(q.xy+vec2(cos(a),sin(a))*m,float(i),q.z)); } return s/float(N); }
 float zayif(int i, float l){ float k = l/uIK[i].w; k *= k; k = max(1.-k*k,0.); return k*k/(l*l+.45); }
-float koni(int i, vec3 L){ float c = uIY[i].w; return c<-1.5 ? 1. : smoothstep(c,c+(1.-c)*.45,dot(-L,uIY[i].xyz)); }
+float koni(int i, vec3 L){ float c = uIY[i].w; return c<-1.5 ? 1. : smoothstep(c,c+(1.-c)*.85,dot(-L,uIY[i].xyz)); }
 vec3 sisRenk(vec3 p){ return mix(uSisA.rgb,uSisU.rgb,smoothstep(uSu.x,uSu.w,p.y)); }
 vec3 yayilan(vec3 p, vec3 n){ vec2 q = (p.xy+n.xy*.55)/uBol.xy; return textureLod(tYayi,q,0.).rgb*uDilim.w*(.62-.34*n.z)*exp(-max(abs(p.z-uDilim.x)-1.6,0.)*.16); }
 vec3 ortam(vec3 n){ float u = n.y*.5+.5; vec3 c = mix(uOrtA.rgb*.30,uOrtU.rgb,u); float ar = max(-n.z*.72+.28,0.); return c+uOrtA.rgb*ar*ar*2.2; } // arkadaki parlak pus: kenarlar aydınlık, bize bakan yüz karanlık

@@ -99,6 +99,26 @@ Görünüm (hepsi hazır gelir, ek kod gerekmez):
 - Giysi rengi: `boya={'parça': dict(ust='#..', alt='#..', cizgi='#..', kareli='#..')}`. CC0 olmayan giysi parçası üretimi durdurur.
 - `gametor zemin` dokuları indirir; sonra `varlik`, `karakter`, `paketle`.
 
+## Hazır platform oyunu (tarifle, kodsuz)
+Yandan görünen bir oyun istenirse önce bunu kullan: `gametor yeni <klasör> "<ad>" --tur platform`. Yazacağın iki şey var: harita (`src/harita.js`) ve tarif (`src/main.js`). Kural kodu yazma; eksik olan ve başka oyunlara da yarayacak davranışı motora ekle.
+```js
+platformOyunu({
+  ad: 'Yerebatan', giris: '...', yazi: 'yazi/X.ttf', harita: SATIRLAR, tema: 'sarnic', su: 4,          // tema: 'sarnic' | 'magara' | (A, b, R) => {...}
+  bolum: { karanlik: .85, kemer: 13.2, esya: ['wine_barrel_01'], kuyu: 27, sis, ortam, isikRenk },                    // esya: motorun boş yerlere serpeceği modeller; kuyu: tavandaki ışık ağızlarının aralığı
+  oyuncu: { kisi: 'saye', siluet: 1, parla: 5, takilar: [...] },                                         // siluet 0-1: gövde kapkara, kırmızı kumaş ve parlayan yerler kalır
+  bekci: { kisi: 'kandilci', takilar: [{ tur: 'asa', id: 'asa', asili: 'fener', uc: [0, .825, -.27], isik: { renk, guc: 30, r: 12.5 } }], renkler: { sakin, suphe, dal } },
+  sozler: { 1: ['anlatim/a.mp3', 'metin'], kapi: [...] }, hatiralar: [[ses, metin]], yerler: ['ad'], sesler: { ad: ['step_1.wav'], ortam: 'su.ogg' },
+  adlar, ipuclari, modeller, kamera, ayarlar, kur(oyun), adim(oyun, dt, giris), sahne(S, dt, oyun), olay(ad, veri, oyun) })
+```
+- Harfler: `P` başlangıç, `E` çıkış, `K` kontrol, `C` sandık, `L` kol, `H` kapı (alt alta; kol en yakınını açar), `G` nöbetçi, `F` yem ışığı, `1-9` söz, `M` hatıra, `p` yer adı, `D` damla, `I` saklanma sütunu, `|` zincir, `=` tahta, `#` taş. Zincirin üst ucunun hemen yanında `#` kenar olsun; oyuncu oraya geçer.
+- Motorun kendi yaptıkları: kandil/kristal yerleşimi, kuyu ışıkları, arka mimari, eşya serpme, ilk gerektiği anda ipucu, kamera, kontrol noktası, ölüm, sonuç, sesler (`step`, `jump`, `land`, `chain`... adlı dosya varsa çalar), gölge.
+- `bolum.karanlik` (0-1): 0 her yer kandilli, .85 ışık yalnız oyuncunun çevresinde ve ince eğik huzmelerde (gizemli hava). Basılacak kenarlar karanlıkta da okunur kalır.
+- Kamera: `boy` 21 m, en az 37 m genişlik; `on` 1'den küçükse kadraj payıdır (.23: oyuncu geride durur, ilerisi görünür). Önüne sütun koyma (`onde` 0): oyun alanını kapatır.
+- Çizgi film/tasvir başı: gerçek yüz yerine `k.yonta(r, f(az, e), yer, malzeme)` ile tek parça yont (saye3d/blender/karakterler.py `bas`); siluette yüzü profil anlatır.
+- Takılar (`Takilar`): `orgu` (boğum dizilen ip), `serit` (atkı, flama), `fener` (elde taşınan ışık; el meşgulken belde), `asa` (ucunda sallanan yönlü fener). Platform dışında da çalışır: `new Takilar(kisi, liste).ciz(S, dt, { p, q, v, yon })`.
+- Gölge perdesi kendiliğindendir: her kişinin gölgesi onu en çok aydınlatan iki gerçek ışıktan arkaya düşer. Eşyada `golge: 'perde'`; kapatma `S.perde = false`.
+- Eşya: `from sahne_esya import SAHNE` (kapı, kol, kandil, kristal, sandık, fener, asa, kavanoz, örgü). Yeni tema: `TEMA.ad` ve havası `TEMA_HAVA.ad`; ışık `b.isiklar`, süs `b.susler`; hazır parçalar `tasOrgu`, `sutun`, `kemer`, `galeri`, `sarkik`, `serp`.
+
 ## Kapalı mekân ve 2.5B platform (yazılı haritadan, pişirmesiz)
 Bölüm bir ASCII haritadan açılışta kurulur (171×20 kare ~0,25 sn), ışık canlıdır; Blender yalnız karakter ve eşya için çalışır. Harita değişince yeniden pişirme yok: `derle --dev` yeter. Çalışan örnek: `saye3d` (motorun yanındaki ayrı depo).
 ```js
@@ -108,12 +128,12 @@ new Shell({ map: B, cizici: SahneCizici, karakterler: ['saye'], audio: sesPaketi
 const me = new Platformcu(B), b = new Bekci(B, 88, 6), s = new Sandik(B, 28.5, 6), atki = new Serit({ n: 12, boy: .6, renk: [.15, .008, .006] });
 // scene(): { dyn, kisiler, isiklar: [...], seritler: [atki], halkalar: [[x, z, an, guc]], sis, ortam, huzme: .045 }
 ```
-- `Platformcu`: koşu, geç/erken zıplama payı, zincir, kenara tutunma, yuvarlanma, çömelme, sandık itme; `hal` yer | zincir | asili | cik. `Bekci`: devriye → bak → kovala, `duy()`, `gorur()`.
+- `Platformcu`: koşu, geç/erken zıplama payı, zincir, kenara tutunma, yuvarlanma, çömelme, sandık itme; `hal` yer | zincir | gec | asili | cik; `kisi.platform(dt, me)` hepsinin hareketini verir. Zincir sarkaçtır: sağ/sol sallar, bırakınca hız oyuncuda kalır. `Bekci`: devriye → bak → kovala, `duy()`, `gorur()`.
 - Işık: en çok 16 canlı (yakın ve `oncelik`li olan seçilir), 4'ü gölge haritalı. `koni` + `yon` fener ışını olur; `hava` ışığın havadaki parlaklığıdır, yüksek olursa kare solar.
 - Görünüm: ön yüz karanlık, arka pus parlak kalsın (siluet okunur); ışık gücünü değil rengin doygunluğunu artır.
 - Sesler `public/ses`, yazı tipi `public/yazi`: paketleyici `public` içindeki her şeyi alır. `public/` git dışıdır.
 - Çizgi film oranı: `karakterler.py` içinde `kafa` (ör. 1.75) ve `boy`.
-- `SahneKamera`: yandan bakış kamerası. `boy` kadrajın metre olarak yüksekliği (1,1 m'lik kahraman için 10-11; daha dar kadraj kullanıcıya "çok yakın" geldi). Gidilen yöne boşluk bırakır, düşerken aşağıyı gösterir, `tehlike` listesindeki yakın düşmanı kadraja alır; doğunca `don: true`. Sis başlangıcını kameraya bağla: `sis: { bas: cam.d + 1.4 }`.
+- `SahneKamera`: yandan bakış kamerası. `boy` kadrajın metre olarak yüksekliği (varsayılan 21; 17 bile 10-11 kullanıcıya "çok yakın" geldi). Gidilen yöne boşluk bırakır, düşerken aşağıyı gösterir, `tehlike` listesindeki yakın düşmanı kadraja alır; doğunca `don: true`. Sis başlangıcını kameraya bağla: `sis: { bas: cam.d + 1.4 }`.
 - `Shell({ ayarlar: [{ ad: 'Kamera', anahtar: 'kamera', secenek: [[1, 'Normal'], [1.25, 'Geniş']], varsayilan: 1 }] })`: ayarlar ekranına oyunun kendi seçeneği; değer `sh.save.kamera`.
-- Örgü, kuyruk, zincir gibi sallanan parça: `Serit`i çizmeden ip olarak kullan (`serit.p` noktaları), üstüne küçük modeller diz (saye3d/src/main.js: `orgu`).
+- Örgü, kuyruk, zincir gibi sallanan parça: `Serit`i çizmeden ip olarak kullan (`serit.p` noktaları), üstüne küçük modeller diz; hazırı `Takilar` `orgu`.
 - `karakter ad --onizle` önden, yandan ve arkadan üç kare çıkarır; pişirmeden önce bunlara bak.

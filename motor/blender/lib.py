@@ -277,6 +277,11 @@ class Kit:
     def ball(s, r, loc=(0, 0, 0), mat=None, scale=(1, 1, 1), sub=2, rot=(0, 0, 0)):
         me = bpy.data.meshes.new('b'); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub + (2 if s.hi else 0), radius=r); bm.to_mesh(me); bm.free()
         return s.add(me, None, mat, loc, rot, scale=scale)
+    def yonta(s, r, f, loc=(0, 0, 0), mat=None, sub=5):
+        """küreyi yontar: f(az, e) o yöndeki yarıçap çarpanı; az önden (+Y) yana açı (rad), e yükseliş (derece). Tasvir başı, taş, meyve, balon biçimler"""
+        me = bpy.data.meshes.new('y'); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.)
+        for v in bm.verts: d = v.co.normalized(); v.co = d * r * f(math.atan2(d.x, d.y), math.degrees(math.asin(max(-1, min(1, d.z)))))
+        bm.to_mesh(me); bm.free(); return s.add(me, None, mat, loc)
     def model(s, dosya, boy=1., yon=0., mat=None, kati=None):
         """hazır model dosyası (glb gltf obj fbx stl ply blend): taban z=0, ortalanır, yüksekliği boy olur; kendi malzemesiyle pişer. kati: 'kutu' | 'silindir' | 'yok' (verilmezse biçiminden seçilir)"""
         ek = dosya.rsplit('.', 1)[-1].lower(); once = set(bpy.data.objects); al = {'glb': bpy.ops.import_scene.gltf, 'gltf': bpy.ops.import_scene.gltf, 'fbx': bpy.ops.import_scene.fbx, 'obj': bpy.ops.wm.obj_import, 'stl': bpy.ops.wm.stl_import, 'ply': bpy.ops.wm.ply_import}

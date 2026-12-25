@@ -1,0 +1,25 @@
+{
+  "ad": "",
+  "kimlik": "",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "",
+  "yon": "yatay",
+  "haritalar": [],
+  "paylasilan": [],
+  "zeminBoy": 1024,
+  "kaynaklar": {
+    "medieval_red_brick": "2k",
+    "large_sandstone_blocks_01": "2k",
+    "quarry_wall": "2k",
+    "weathered_planks": "2k",
+    "rusty_metal_02": "2k",
+    "slab_tiles": "2k",
+    "castle_brick_broken_06": "2k",
+    "rock_pitted_mossy": "2k"
+  },
+  "karakterler": [
+    "kahraman",
+    "bekci"
+  ]
+}

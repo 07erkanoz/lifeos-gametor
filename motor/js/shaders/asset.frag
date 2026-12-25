@@ -75,7 +75,9 @@ void main(){
 #ifdef SAHNE
   if(uAyna>.5&&vP.y<uSu.x) discard;
 #ifdef SKIN
-  vec3 c = sahneIsik(vP, alb, N, n, rough, metal, ao, mix(.25,.7,ten));
+  float sil = 1., hale = 0.; if(uTint.a>0.){ // siluet: gövde kapkara, yalnız kenarına ışık değer; kırmızı kumaş ve parlayan yerler kalır
+    float kir = smoothstep(.52,.36,a.g/max(a.r,.01))*smoothstep(.12,.30,a.r), kn = pow(1.-abs(dot(n,normalize(uCam.xyz-vP))),3.2); kir = max(kir,step(.3,em)); sil = mix(1.,.10+kn*.9,uTint.a*(1.-kir)); hale = kn*uTint.a*(1.-kir); alb = mix(alb,mix(vec3(.010,.007,.008),vec3(.62,.46,.34),kn*.85),uTint.a*(1.-kir)); alb = mix(alb,alb*.8,kir); rough = mix(rough,.95,uTint.a); ten *= 1.-uTint.a; }
+  vec3 c = sahneIsik(vP, alb, N, n, rough, metal, ao, mix(.25,.7,ten))*sil+vec3(1.,.50,.20)*hale*.30;
 #else
   vec3 c = sahneIsik(vP, alb, N, n, rough, metal, ao, 0.);
 #endif

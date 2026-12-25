@@ -95,3 +95,19 @@ export class Bekci { constructor(b: Bolum, x: number, y: number, o?: any); hal: 
 /** Kumaş şerit: atkı, flama */ export class Serit { constructor(o?: { n?: number; boy?: number; en?: number; renk?: number[]; agir?: number; direnc?: number }); adim(dt: number, bag: Vec3, o?: any): this; }
 /** public/ses dosyalarıyla ses sınıfı */ export function sesPaketi(o: { yol?: string; ad?: string[]; ortam?: string; ortamV?: number; yanki?: number; menzil?: number }): any;
 /** Yandan bakış kamerası: boy = kadraj yüksekliği (m), en = en az genişlik, yakin = çarpan */ export class SahneKamera { constructor(o?: { boy?: number; en?: number; fov?: number; alt?: number; on?: number; yakin?: number; x0?: number; x1?: number; y0?: number }); x: number; y: number; d: number; yakin: number; sarsinti(v: number): void; kare(dt: number, h: { x: number; y: number; vx?: number; vy?: number; yon?: number; on?: boolean; asp?: number; tehlike?: { x: number; y: number }[]; don?: boolean; boy?: number }): { eye: Vec3; target: Vec3; fov: number; d: number }; }
+/** Tarifle kurulan platform oyunu. Söz: [ses dosyası | null, metin]. Harita harfleri ve ayrıntı: AGENTS.md "Hazır platform oyunu" */
+export interface PlatformTarif {
+  ad: string; harita: string[]; giris?: string; tema?: string | ((A: any, b: any, R: () => number) => void); su?: number; yazi?: string; css?: string;
+  bolum?: { kemer?: number; aralik?: number; kuyu?: number | number[]; esya?: string[]; kandil?: string; isikRenk?: number[]; onde?: number; sis?: object; ortam?: object; [k: string]: any };
+  oyuncu: { kisi: string; stil?: string; tohum?: number; boy?: number; siluet?: number; parla?: number; takilar?: Taki[]; ayar?: object };
+  bekci?: { kisi: string; stil?: string; siluet?: number; takilar?: Taki[]; ayar?: object; renkler?: { sakin?: number[]; suphe?: number[]; dal?: number[] } };
+  sozler?: Record<string, [string | null, string]>; basSoz?: [string | null, string]; hatiralar?: [string | null, string][]; yerler?: string[]; yakalandi?: string;
+  sesler?: { ad: string[]; ortam?: string; ortamV?: number; yanki?: number; yol?: string }; sesAdi?: Record<string, string>; adlar?: object; ipuclari?: false | Record<string, [string, string?]>; modeller?: { sandik?: string; kapi?: string; kaide?: string; kol?: string };
+  kamera?: object; ayarlar?: object[]; gorunum?: object; menu?: [number, number]; karakterler?: string[]; kullan?: boolean;
+  kur?(o: PlatformOyunu): void; adim?(o: PlatformOyunu, dt: number, giris: any): void; sahne?(S: any, dt: number, o: PlatformOyunu): void; olay?(ad: string, veri: any, o: PlatformOyunu): void;
+}
+export class PlatformOyunu { constructor(t: PlatformTarif); ac(): Promise<this>; T: PlatformTarif; B: any; me: any; kisi: any; bekci: any[]; sandik: any[]; kapilar: any[]; kollar: any[]; yem: any[]; alinan: { f: number; m: number; y: number; olum: number }; sh: any; cam: any; ses(ad: string, o?: object): void; de(metin: string, sn?: number): void; soz(anahtar: string, s: [string | null, string]): void; ol(neden: string): void; toz(x: number, y: number, n: number): void; bitir(): void }
+export function platformOyunu(t: PlatformTarif): Promise<PlatformOyunu>;
+/** Kişinin üstünde kendi fiziğiyle yaşayan parça: örgü, atkı, elde fener, ucunda fener sallanan asa */
+export interface Taki { tur: 'orgu' | 'serit' | 'fener' | 'asa'; id?: string; yer?: number[]; kemik?: string; don?: string; boy?: number; en?: number; n?: number; renk?: number[]; savrul?: number; parca?: string; uc?: any; asili?: string; isik?: { renk: number[]; guc: number; r: number; [k: string]: any }; [k: string]: any }
+export class Takilar { constructor(kisi: any, liste?: Taki[], o?: { siluet?: number; parla?: number }); bas(): void; ciz(S: any, dt: number, durum: { p: number[]; q: number[]; v?: number[]; yon?: number; guc?: number; renk?: number[]; [k: string]: any }): any }
