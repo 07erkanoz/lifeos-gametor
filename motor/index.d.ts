@@ -22,7 +22,10 @@ export interface ShellOptions {
   /** her karede çizilecek sahne; menüde de çağrılır */ scene(dt: number): Scene;
   hud?(dt: number): void;
 }
-export interface Scene { eye: Vec3; target: Vec3; fov: number; focus: number; /** ışık/gölge merkezi, genelde oyuncu */ heroP: Vec3; heroInv?: Mat4; dyn: Draw[]; marks?: { p: Vec3; r: number; c: [number, number, number, number] }[]; trail?: any[]; far?: [number, number]; dofK?: number; hl?: number; hlP?: Vec3; hlD?: Vec3; /** güneş gölgesi alanının merkezi ve yarıçapı (varsayılan heroP, 7 m) */ shadowP?: Vec3; shadowR?: number; /** temas karartması küreleri [x, y, z, r]; verilmezse dyn'den üretilir, [] kapatır */ blobs?: number[][]; }
+export interface Scene {
+  /** Otomatik yerel kontrast ve parlaklık dengesi. 1 açık, 0 eski görünüm. */
+  tonDenge?: number;
+  eye: Vec3; target: Vec3; fov: number; focus: number; /** ışık/gölge merkezi, genelde oyuncu */ heroP: Vec3; heroInv?: Mat4; dyn: Draw[]; marks?: { p: Vec3; r: number; c: [number, number, number, number] }[]; trail?: any[]; far?: [number, number]; dofK?: number; hl?: number; hlP?: Vec3; hlD?: Vec3; /** güneş gölgesi alanının merkezi ve yarıçapı (varsayılan heroP, 7 m) */ shadowP?: Vec3; shadowR?: number; /** temas karartması küreleri [x, y, z, r]; verilmezse dyn'den üretilir, [] kapatır */ blobs?: number[][]; }
 /** Hareketli model çizimi. id: assets.ASSETS anahtarı. Model kökü Blender'daki (0,0,0). Blender +Y yönü oyunda ileri (-Z) olur. */
 export interface Draw { id: string; mat: Mat4; lod?: number; glow?: number; own?: number; tint?: any; noShadow?: boolean; }
 export class Shell {
@@ -44,6 +47,7 @@ export class World { S: number; map: any; /** hareketli katılar */ dyn: any[]; 
 /** Genel katı cisim fiziği. Çizimden ve haritadan bağımsızdır, Node'da da çalışır. */
 export interface ShapeDef { shape?: 'box' | 'sphere' | 'capsule' | 'cylinder' | 'hull'; /** box: tam ölçü */ size?: Vec3; /** sphere, capsule, cylinder */ r?: number; /** capsule (uçlar dahil), cylinder: boy (Y ekseni) */ h?: number; sides?: number; /** hull: dışbükey */ verts?: Vec3[]; faces?: number[][]; offset?: Vec3; rot?: Quat; }
 export interface BodyDef extends ShapeDef {
+  /** Hava direnci katsayısı × kesit, m² */ ruzgarAlan?: number;
   id?: string; type?: 'dynamic' | 'static' | 'kinematic'; /** kütle merkezi */ p?: Vec3; q?: Quat; yaw?: number; v?: Vec3; w?: Vec3;
   /** birden çok şekil = bileşik cisim */ shapes?: ShapeDef[]; mass?: number; /** kg/m³, varsayılan 500 (yüzer) */ density?: number; friction?: number; bounce?: number; roll?: number; drag?: number; spin?: number; gravity?: number;
   layer?: number; mask?: number; /** çarpmaz, onEnter/onExit üretir */ sensor?: boolean; /** Character/Vehicle bunu görmesin */ ghost?: boolean; lock?: 'rotation' | 'plane'; data?: any;
@@ -53,7 +57,7 @@ export class Body { id: string; p: Vec3; q: Quat; v: Vec3; w: Vec3; mass: number
 export interface JointDef { type?: 'ball' | 'hinge' | 'fixed' | 'spring' | 'rope'; a: Body | string; /** verilmezse dünyaya bağlanır */ b?: Body | string; /** dünya noktası */ at?: Vec3; atA?: Vec3; atB?: Vec3; axis?: Vec3; motor?: { speed: number; torque?: number }; limit?: [number, number]; length?: number; k?: number; damp?: number; /** bu kuvvette (N) kopar */ break?: number; onBreak?(): void; collide?: boolean; }
 export class Physics {
   /** world: harita; floor: düz zemin kotu; every: 2 → 120 Hz döngüde 60 Hz çözüm (yarı maliyet) */
-  constructor(o?: { world?: World; floor?: number; gravity?: Vec3; iterations?: number; maxBodies?: number; every?: number });
+  constructor(o?: { world?: World; cevre?: Cevre; floor?: number; gravity?: Vec3; iterations?: number; maxBodies?: number; every?: number });
   /** Character ve Vehicle cisimlere çarpsın ve onları itsin */ bind(world?: World): this;
   bodies: Body[]; joints: any[]; /** son adımın olayları */ events: { type: 'hit' | 'enter' | 'exit' | 'break'; [k: string]: any }[]; stats: any;
   add(b: BodyDef): Body; get(id: string): Body | undefined; remove(b: Body | string): void; clear(): void; joint(j: JointDef): any; unjoint(j: any): void; angle(j: any): number;
@@ -90,24 +94,88 @@ export const $: (css: string) => any; export function time(sec: number): string;
 
 /** Yazılı haritadan kapalı mekân: ağ, çarpışma, ışık gölgesi açılışta kurulur (AGENTS.md: Kapalı mekân) */ export class Bolum { constructor(satirlar: string[], o?: { tema?: any; su?: number; isiklar?: any[]; sis?: any; ortam?: any; orta?: number; kalin?: number }); w: number; h: number; isiklar: any[]; bul(isaret: string): { x: number; y: number }[]; kati(x: number, y: number): boolean; }
 /** Bolum için canlı ışıklı çizici; Shell({ cizici: SahneCizici }) */ export class SahneCizici { constructor(...a: any[]); }
-export class Platformcu { constructor(b: Bolum, o?: any); x: number; y: number; hal: 'yer' | 'zincir' | 'asili' | 'cik'; koy(x: number, y: number): void; adim(giris: any, dt: number): void; }
-export class Bekci { constructor(b: Bolum, x: number, y: number, o?: any); hal: string; bas(): void; } export class Sandik { constructor(b: Bolum, x: number, y: number, o?: { en?: number; boy?: number }); bas(): void; }
+export class Platformcu { constructor(b: Bolum, o?: any); x: number; y: number; gizli: boolean; on: boolean; hal: 'yer' | 'zincir' | 'gec' | 'asili' | 'cik'; koy(x: number, y: number): void; adim(giris: any, dt: number): void; }
+export class Bekci { constructor(b: Bolum, x: number, y: number, o?: any); hal: string; fener(): GorusAlani; bas(): void; } export class Sandik { constructor(b: Bolum, x: number, y: number, o?: { en?: number; boy?: number }); bas(): void; }
 /** Kumaş şerit: atkı, flama */ export class Serit { constructor(o?: { n?: number; boy?: number; en?: number; renk?: number[]; agir?: number; direnc?: number }); adim(dt: number, bag: Vec3, o?: any): this; }
 /** public/ses dosyalarıyla ses sınıfı */ export function sesPaketi(o: { yol?: string; ad?: string[]; ortam?: string; ortamV?: number; yanki?: number; menzil?: number }): any;
-/** Yandan bakış kamerası: boy = kadraj yüksekliği (m), en = en az genişlik, yakin = çarpan */ export class SahneKamera { constructor(o?: { boy?: number; en?: number; fov?: number; alt?: number; on?: number; yakin?: number; x0?: number; x1?: number; y0?: number }); x: number; y: number; d: number; yakin: number; sarsinti(v: number): void; kare(dt: number, h: { x: number; y: number; vx?: number; vy?: number; yon?: number; on?: boolean; asp?: number; tehlike?: { x: number; y: number }[]; don?: boolean; boy?: number }): { eye: Vec3; target: Vec3; fov: number; d: number }; }
+/** Yandan bakış kamerası: boy = kadraj yüksekliği (m), en = en az genişlik, yakin = çarpan */ export class SahneKamera { constructor(o?: { gecitler?: Gecit[]; boy?: number; en?: number; fov?: number; alt?: number; on?: number; yakin?: number; x0?: number; x1?: number; y0?: number }); x: number; y: number; d: number; yakin: number; sarsinti(v: number): void; kare(dt: number, h: { x: number; y: number; vx?: number; vy?: number; yon?: number; on?: boolean; asp?: number; tehlike?: { x: number; y: number; hal?: string }[]; gecis?: boolean; don?: boolean; boy?: number }): { eye: Vec3; target: Vec3; fov: number; d: number }; }
 /** Tarifle kurulan platform oyunu. Söz: [ses dosyası | null, metin]. Harita harfleri ve ayrıntı: AGENTS.md "Hazır platform oyunu" */
+export interface CevreTarif {
+  ruzgar?: Vec3; hamle?: number;
+  su?: { kot: number; yogunluk?: number; akinti?: Vec3; dalgalar?: { yon: [number,number]; boy: number; genlik: number; faz?: number }[] };
+  kar?: { tabaka?: number; yagis?: number; erime?: number; surtunme?: number };
+}
+export class Cevre {
+  constructor(t?: CevreTarif);
+  esinti(p: Vec3, t: number): Vec3;
+  su(p: Vec3, t: number): { kot: number; hiz: Vec3; normal: Vec3; yogunluk: number } | null;
+  karKalinligi(t: number): number;
+  zeminSurtunme(mu: number, t: number): number;
+}
+export interface GorusAlani { p: Vec3; yon: Vec3; r: number; koni?: number }
+export function konide(alan: GorusAlani, hedef: Vec3, acik?: (p: Vec3, hedef: Vec3) => boolean): boolean;
+export function duyulur(p: Vec3, kaynak: Vec3, menzil: number, dikey?: number): boolean;
+export class Nesne {
+  constructor(id: string, veri: object, durum: OyunDurumu);
+  id: string; veri: any; durum: OyunDurumu;
+  tak(ad: string, kur: (o: Nesne) => void | (() => void)): this;
+  cikar(ad: string): void;
+  eylem(ad: string, fn: (...args: any[]) => unknown): () => boolean;
+  var(ad: string): boolean;
+  uygula(ad: string, ...args: unknown[]): unknown;
+  bildir(ad: string): void;
+}
+export interface Kural { olay: string; hepsi?: string[]; yap: [string, ...unknown[]][] }
+export function kurallariBagla(durum: OyunDurumu, nesneler: Map<string,Nesne>, kurallar: Kural[]): () => void;
+export class OyunDurumu {
+  dinle(ad: string, fn: (veri: any) => void): () => boolean;
+  bildir(ad: string, veri?: unknown): void;
+  bagla<T>(id: string, oku: () => T, uygula: (deger: T) => void, dogrula?: (deger: unknown) => boolean): void;
+  disari(): object | undefined; uygun(v: unknown): boolean; iceAl(v: object): void;
+  sakla(): void;
+  geriAl(): boolean;
+}
 export interface PlatformTarif {
+  kayit?: string; cevre?: CevreTarif; vurgu?: { renk?: Vec3; guc?: number };
+  nesneler?: Record<string, [number, number]>; kurallar?: Kural[];
+  sipereYaslan?: boolean; kontrolKaydi?: boolean; stok?: { ilk?: number; sinir?: number; kontrolAlt?: number };
+  ekIsaretler?: string; baglar?: { kol: [number,number]; kapi: [number,number] }[];
+  bilesenler?(o: PlatformSim): void;
   ad: string; harita: string[]; giris?: string; tema?: string | ((A: any, b: any, R: () => number) => void); su?: number; yazi?: string; css?: string;
-  bolum?: { kemer?: number; aralik?: number; kuyu?: number | number[]; esya?: string[]; kandil?: string; isikRenk?: number[]; onde?: number; sis?: object; ortam?: object; [k: string]: any };
+  bolum?: {
+    /** Sızıntı kaynağı aralığı (karo). 0 yalnız D işaretlerini kullanır. */
+    damlaAralik?: number;
+    cepheler?: { x0: number; x1: number; alt: number; ust: number; z?: number; goz?: number; kandiller?: number[]; izgara?: number[] }[];
+    /** Su kotuna yakın duvarlarda nem ve hareketli yansıma şiddeti (0–1). */
+    suYansisi?: number;
+    kemer?: number; aralik?: number; kuyu?: number | number[]; esya?: string[]; kandil?: string; isikRenk?: number[]; onde?: number; sis?: object; ortam?: object; [k: string]: any };
   oyuncu: { kisi: string; stil?: string; tohum?: number; boy?: number; siluet?: number; parla?: number; takilar?: Taki[]; ayar?: object };
   bekci?: { kisi: string; stil?: string; siluet?: number; takilar?: Taki[]; ayar?: object; renkler?: { sakin?: number[]; suphe?: number[]; dal?: number[] } };
   sozler?: Record<string, [string | null, string]>; basSoz?: [string | null, string]; hatiralar?: [string | null, string][]; yerler?: string[]; yakalandi?: string;
   sesler?: { ad: string[]; ortam?: string; ortamV?: number; yanki?: number; yol?: string }; sesAdi?: Record<string, string>; adlar?: object; ipuclari?: false | Record<string, [string, string?]>; modeller?: { sandik?: string; kapi?: string; kaide?: string; kol?: string };
-  kamera?: object; ayarlar?: object[]; gorunum?: object; menu?: [number, number]; karakterler?: string[]; kullan?: boolean;
+  kamera?: { gecitler?: Gecit[]; [k:string]: unknown }; ayarlar?: object[]; gorunum?: object; menu?: [number, number]; karakterler?: string[]; kullan?: boolean;
   kur?(o: PlatformOyunu): void; adim?(o: PlatformOyunu, dt: number, giris: any): void; sahne?(S: any, dt: number, o: PlatformOyunu): void; olay?(ad: string, veri: any, o: PlatformOyunu): void;
 }
-export class PlatformOyunu { constructor(t: PlatformTarif); ac(): Promise<this>; T: PlatformTarif; B: any; me: any; kisi: any; bekci: any[]; sandik: any[]; kapilar: any[]; kollar: any[]; yem: any[]; alinan: { f: number; m: number; y: number; olum: number }; sh: any; cam: any; ses(ad: string, o?: object): void; de(metin: string, sn?: number): void; soz(anahtar: string, s: [string | null, string]): void; ol(neden: string): void; toz(x: number, y: number, n: number): void; bitir(): void }
+export type PlatformGiris = Partial<Record<'x'|'y'|'zip'|'at'|'kul'|'yuvar'|'sessiz', number>>;
+export function platformDenetle(t: PlatformTarif): { hatalar: string[]; uyarilar: string[] };
+export class PlatformSim {
+  constructor(t: PlatformTarif); T: PlatformTarif; B: Bolum; me: Platformcu; durum: OyunDurumu;
+  nesneler: Map<string,Nesne>; cevre: Cevre; sonKayit: object | null;
+  kayitUygun(v: unknown): boolean; devam(v: unknown): boolean;
+  uyarilar: string[]; bitti: boolean; zaman: number; olum: number; kontrol: {x:number;y:number};
+  bekci: Bekci[]; sandik: Sandik[]; kapilar: any[]; kollar: any[]; yem: any[];
+  alinan: { f: number; m: number; y: number; olum: number };
+  bastan(): void; adim(dt: number, giris?: PlatformGiris): void; ol(neden: string): void; bitir(): void;
+  soz(anahtar: string, s: [string | null, string]): void;
+}
+export class PlatformOyunu extends PlatformSim {
+  ac(): Promise<this>; kisi: any; sh: any; cam: any; ses(ad: string, o?: object): void;
+  de(metin: string, sn?: number): void; toz(x: number, y: number, n: number): void;
+}
 export function platformOyunu(t: PlatformTarif): Promise<PlatformOyunu>;
 /** Kişinin üstünde kendi fiziğiyle yaşayan parça: örgü, atkı, elde fener, ucunda fener sallanan asa */
 export interface Taki { tur: 'orgu' | 'serit' | 'fener' | 'asa'; id?: string; yer?: number[]; kemik?: string; don?: string; boy?: number; en?: number; n?: number; renk?: number[]; savrul?: number; parca?: string; uc?: any; asili?: string; isik?: { renk: number[]; guc: number; r: number; [k: string]: any }; [k: string]: any }
 export class Takilar { constructor(kisi: any, liste?: Taki[], o?: { siluet?: number; parla?: number }); bas(): void; ciz(S: any, dt: number, durum: { p: number[]; q: number[]; v?: number[]; yon?: number; guc?: number; renk?: number[]; [k: string]: any }): any }
+
+/** Koridor sınırları ve zemin kotu metre, yatay açı radyan. */
+export interface Gecit { x0: number; x1: number; y: number; aci?: number; mesafe?: number }

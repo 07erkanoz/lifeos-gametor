@@ -43,16 +43,38 @@ float heroAO(vec3 wp, vec3 n){ // kahraman altı temas karartması (analitik kut
   vec3 l = (uHeroInv*vec4(wp,1.)).xyz; vec2 d = max(abs(l.xz)-uProbe.zw,0.); float h = clamp(l.y+.9,0.,2.); return 1.-.72*exp(-dot(d,d)*5.)*exp(-max(-l.y-.2,0.)*1.6)*step(l.y,.6);
 }
 float blobAO(vec3 wp, vec3 n){ // hareketli nesnelerin çevresine düşürdüğü yumuşak temas karartması
-  float o = 1.; int c = int(uWind.w+.5); for(int i=0;i<12;i++){ if(i>=c) break; vec4 b = uBlob[i]; vec3 d = b.xyz-wp; float l = dot(d,d), r = b.w*b.w; if(l>r*12.) continue; float k = clamp(dot(n,d)/sqrt(l+1e-5)*.75+.25,0.,1.)*r/(l+r*.35); o *= 1.-.82*min(k,1.)*smoothstep(12.,6.,l/r); } return o;
+  float o = 1.; int c = int(uWind.w+.5); for(int i=0;i<12;i++){ if(i>=c) break; vec4 b = uBlob[i]; vec3 d = b.xyz-wp; float l = dot(d,d), r = b.w*b.w; if(r<=0.||l>r*12.) continue; float k = clamp(dot(n,d)/sqrt(l+1e-5)*.75+.25,0.,1.)*r/(l+r*.35); o *= 1.-.82*min(k,1.)*(1.-smoothstep(6.,12.,l/r)); } return o;
 }
 vec3 envSpec(vec3 r, float rough){ float l = rough*5.; return mix(textureLod(tProbeA,r,l).rgb, textureLod(tProbeB,r,l).rgb, uProbe.x); }
 vec3 envBRDF(vec3 f0, float rough, float nv){ vec4 r = rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); float a = min(r.x*r.x, exp2(-9.28*nv))*r.x+r.y; vec2 ab = vec2(-1.04,1.04)*a+r.zw; return f0*ab.x+ab.y; }
-float ggx(float nh, float nl, float nv, float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; float k=a*.5; return a2/(d*d)*.25/((nv*(1.-k)+k)*(nl*(1.-k)+k)); }
-vec3 headlight(vec3 wp, vec3 n){ vec3 d = wp-uHL.xyz; float l = length(d); d/=l; float c = dot(uHLd.xyz,uHLd.xyz)<.1 ? 1. : smoothstep(.80,.97,dot(d,uHLd.xyz)); /* yön yoksa her yöne ışık */ return vec3(1.,.82,.55)*uHL.w*c*max(dot(n,-d)*.8+.2,0.)/(1.+l*l*.045); }
+// GGX + yüksekliğe bağlı Smith görünürlüğü. Işık birimleri Lambert için
+// pi çarpanını zaten içeriyor. Sıfıra yakın açılarda da sonlu kalır.
+float ggx(float nh, float nl, float nv, float a){
+  float a2 = max(a*a, 1e-5);
+  float d = max(1.-nh*nh,0.) + nh*nh*a2;
+  float gv = nl*sqrt(nv*nv*(1.-a2)+a2);
+  float glight = nv*sqrt(nl*nl*(1.-a2)+a2);
+  return a2/(d*d)*.5/max(gv+glight,1e-5);
+}
+vec3 fresnelSchlick(vec3 f0, float vh){
+  float t = 1.-clamp(vh,0.,1.);
+  return f0+(1.-f0)*t*t*t*t*t;
+}
+// Alt piksel normal değişimini yansıma lobuna kat. Türevler ışık
+// döngüsünden önce alınır; düşük kademede ek maliyet yok.
+float filtreliAlfa(vec3 n, float rough){
+  float a = rough*rough;
+#ifdef HQ
+  vec3 x = dFdx(n), y = dFdy(n);
+  a = sqrt(min(1., a*a+min(.08, .12*(dot(x,x)+dot(y,y)))));
+#endif
+  return a;
+}
+vec3 headlight(vec3 wp, vec3 n){ vec3 d = wp-uHL.xyz; float l = max(length(d),1e-4); d/=l; float c = dot(uHLd.xyz,uHLd.xyz)<.1 ? 1. : smoothstep(.80,.97,dot(d,uHLd.xyz)); /* yön yoksa her yöne ışık */ return vec3(1.,.82,.55)*uHL.w*c*max(dot(n,-d)*.8+.2,0.)/(1.+l*l*.045); }
 vec3 shade(vec3 wp, vec3 alb, vec3 n, float rough, float metal, float ao, vec3 amb, float vis){
   vec3 v = normalize(uCam.xyz-wp); float nv = max(dot(n,v),.03), nl = max(dot(n,uSun.xyz),0.); vec3 f0 = mix(vec3(.04),alb,metal), dif = alb*(1.-metal);
-  vec3 h = normalize(v+uSun.xyz); float nh = max(dot(n,h),0.), vh = max(dot(v,h),0.); float a = max(rough*rough,.02);
-  vec3 F = f0+(1.-f0)*pow(1.-vh,5.);
+  vec3 h = normalize(v+uSun.xyz); float nh = max(dot(n,h),0.), vh = max(dot(v,h),0.); float a = max(filtreliAlfa(n,rough),.02);
+  vec3 F = fresnelSchlick(f0,vh);
   vec3 sun = uSunCol.rgb*vis*nl; vec3 am = amb*uAmb.rgb;
   float hemi = .72+.28*n.y; 
 #ifdef GOK
@@ -60,7 +82,7 @@ vec3 shade(vec3 wp, vec3 alb, vec3 n, float rough, float metal, float ao, vec3 a
 #else
   vec3 lk = vec3(0.);
 #endif
-  vec3 c = dif*(am*ao*hemi*1.1+sun+lk+headlight(wp,n)) + F*ggx(nh,nl,nv,a)*sun;
+  vec3 c = dif*(am*ao*hemi*1.1+(1.-F)*sun+lk+headlight(wp,n)) + F*ggx(nh,nl,nv,a)*sun;
   float so = clamp(pow(nv+ao,exp2(-16.*rough-1.))-1.+ao,0.,1.); float il = dot(amb,vec3(.33));
 #ifdef GOK
   if(uHava.y>.15&&n.y>.8&&rough<.6) c += islakIsik(wp,normalize(mix(vec3(0.,1.,0.),n,.35)),rough)*(.04+.55*pow(1.-nv,4.))*uHava.y*(1.-rough)*1.6;

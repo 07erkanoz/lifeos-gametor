@@ -52,15 +52,95 @@ export function sutun(A, x, z, y0, y1, r, { seg = 20, ton = 1, k = Y.tas, baslik
   A.kutu([x - r * 1.55, y0, z - r * 1.55], [x + r * 1.55, y0 + kb * .5, z + r * 1.55], g, { pah: .03 }); A.torna([[r * 1.5, kb * .5], [r * 1.55, kb * .62], [r * 1.5, kb * .8], [r * 1.24, kb * .86], [r * 1.2, kb * .98], [r * 1.32, kb * 1.08], [r * 1.24, kb * 1.24], [r * 1.05, kb * 1.3], [r * 1.02, kb * 1.45], [r * 1.03, h * .35], [r * .98, h * .65], [r * .9, h - bh - .06], [r * .9, h - bh - .06], [r * 1.02, h - bh - .04], [r * 1.05, h - bh], [r * .95, h - bh + .05]], x, z, seg, g, { y: y0, yiv });
   if (!baslik) return; const n = 12; A.torna([[r * .95, h - bh + .04], [r * 1.0, h - bh * .72], [r * 1.22, h - bh * .55], [r * 1.12, h - bh * .52], [r * 1.2, h - bh * .36], [r * 1.62, h - bh * .2], [r * 1.5, h - bh * .16]], x, z, n * 2, g, { y: y0, yiv: .13 }); A.kutu([x - r * 1.7, y1 - bh * .17, z - r * 1.7], [x + r * 1.7, y1, z + r * 1.7], g, { pah: .035 });
 }
+// Dört eğrisel parça, iki silindirik tonozun kesişim çizgilerinde buluşur.
+// Ön kemer açıklığı x boyunca, derinlik z boyunca ölçülür.
+export function caprazTonoz(A, cx, y, r, on, arka, ton, ayrinti) {
+  const cz = (on+arka)*.5, rz = (on-arka)*.5, n = ayrinti ? 8 : 5;
+  A.parca(cx);
+  for (const yan of [false,true]) for (const yon of [-1,1]) {
+    const v = (i, ic) => {
+      const a = i*Math.PI/(2*n), u = Math.sin(a), h = Math.cos(a), k = yon*(ic ? Math.abs(u) : 1);
+      const p = [cx + r*(yan ? k : u), y + r*h, cz + rz*(yan ? u : k)];
+      const normal = yan ? M.norm([0,-h,-u*r/rz]) : [-u,-h,0];
+      const id = A.kose(p,normal,a*(yan ? rz : r)/3,k*(yan ? r : rz)/3,
+        { k:Y.tugla, ton, ao: ic ? .74 : 1 });
+      return {p,normal,id};
+    };
+    let a = v(-n,false), b = a;
+    for (let i=1-n; i<=n; i++) {
+      const c = v(i,false), d = i === n ? c : v(i,true);
+      if (a !== b) A.uc(a.id,b.id,c.id,a.p,b.p,c.p,a.normal);
+      if (c !== d) A.uc(b.id,c.id,d.id,b.p,c.p,d.p,c.normal);
+      a = c; b = d;
+    }
+  }
+  if (!ayrinti) return;
+  // Köşegenlerde taş kaburgalar. Her taşın ekseni yay teğetini izler.
+  for (const yon of [-1,1]) {
+    const nokta = a => [cx+r*Math.sin(a),y+r*Math.cos(a),cz+yon*rz*Math.sin(a)];
+    const en = M.norm([rz,0,-yon*r]);
+    for (let i=-n; i<n; i++) {
+      const p = nokta(i*Math.PI/(2*n)), q = nokta((i+1)*Math.PI/(2*n));
+      const d = M.sub(q,p), t = M.norm(d), h = M.cross(t,en);
+      const don = v => M.mad(M.mad(M.mul(t,v[0]), en,v[1]), h,v[2]);
+      A.kutu([.006,-.093,-.082],[M.len(d)-.006,.093,.082],{k:Y.blok,ton:.86*ton},
+        {pah:.014,f:v=>M.add(p,don(v)),fn:don});
+    }
+  }
+}
+
+function kemerSilmesi(A, x, y, r, z, ton) {
+  const tas = {k:Y.blok, ton};
+  for (let i=0; i<21; i++) {
+    const a = Math.PI*(i+.5)/21, c = Math.cos(a), s = Math.sin(a);
+    const don = p => [s*p[0]+c*p[1],-c*p[0]+s*p[1],p[2]];
+    const w = Math.PI*(r+.42)/42;
+    A.kutu([-w+.005,r+.36,-.08],[w-.005,r+.49,.115],tas,
+      {pah:.014, f:p=>M.add([x,y,z],don(p)),fn:don});
+  }
+  for (const k of [-1,1]) {
+    const u = x+k*r;
+    A.kutu([u+(k<0?-.46:-.04),y-.04,z-.16],[u+(k<0?.04:.46),y+.115,z+.13],tas,{pah:.028});
+  }
+}
+
 // kemer gözü: ön yüzde kemer taşları, üstünde duvar, arkaya doğru tonoz
-export function kemer(A, x0, x1, ys, yt, z0, z1, R, { n = 13, t = .34, k = Y.tugla, tonoz = z0, ayrinti = true, ton = 1 } = {}) {
+export function kemer(A, x0, x1, ys, yt, z0, z1, R, { n = 13, t = .34, k = Y.tugla, tonoz = z0, capraz = false, silme = false, ayrinti = true, ton = 1 } = {}) {
   const cx = (x0 + x1) / 2, r = (x1 - x0) / 2, g = { k, ton }, nokta = (a, q, z) => [cx - Math.cos(a) * q, ys + Math.sin(a) * q, z]; A.kay = 0;
   if (ayrinti) for (let i = 0; i < n; i++) { const a0 = Math.PI * i / n, a1 = Math.PI * (i + 1) / n, am = (a0 + a1) / 2, tt = t * (i === n >> 1 ? 1.25 : 1), rm = r + tt / 2; A.kay = (R() * 8) | 0; const kx = Math.sin(am), ky = Math.cos(am); A.kutu([-(a1 - a0) * rm / 2 + .012, 0, z1 - .4], [(a1 - a0) * rm / 2 - .012, tt, z1 + .05 + R() * .03], { k: Y.blok, ton: ton * (.85 + R() * .35) }, { pah: .025, atla: 'z-', f: ([s, q, z]) => { const m = 1 - (1 - q / tt) * (tt / rm) * .5 + (q / tt) * (tt / rm) * .5; return [cx - Math.cos(am) * (r + q) + kx * s * m, ys + Math.sin(am) * (r + q) + ky * s * m, z]; }, fn: (e) => [e[0] * kx - e[1] * Math.cos(am), e[0] * ky + e[1] * Math.sin(am), e[2]] }); }
-  A.kay = 0; const s = ayrinti ? 14 : 10; for (let i = 0; i < s; i++) { const a0 = Math.PI * i / s, a1 = Math.PI * (i + 1) / s, q = r + (ayrinti ? t * .5 : 0), p0 = nokta(a0, q, z1), p1 = nokta(a1, q, z1); A.parca(cx); A.dort([p0, p1, [p1[0], yt, z1], [p0[0], yt, z1]], [0, 0, 1], g); const u0 = a0 * r / 4, u1 = a1 * r / 4, n0 = [Math.cos(a0), -Math.sin(a0), 0], n1 = [Math.cos(a1), -Math.sin(a1), 0], L = [[a0, z1, n0, u0], [a1, z1, n1, u1], [a1, tonoz, n1, u1], [a0, tonoz, n0, u0]].map(([a, z, nn, u]) => { const p = nokta(a, r, z); return [A.kose(p, nn, u, z / 4, g), p]; }), m = M.norm(M.add(n0, n1)); A.uc(L[0][0], L[1][0], L[2][0], L[0][1], L[1][1], L[2][1], m); A.uc(L[0][0], L[2][0], L[3][0], L[0][1], L[2][1], L[3][1], m); }
+  A.kay = 0; const s = ayrinti ? 14 : 10; for (let i = 0; i < s; i++) { const a0 = Math.PI * i / s, a1 = Math.PI * (i + 1) / s, q = r + (ayrinti ? t * .5 : 0), p0 = nokta(a0, q, z1), p1 = nokta(a1, q, z1); A.parca(cx); A.dort([p0, p1, [p1[0], yt, z1], [p0[0], yt, z1]], [0, 0, 1], g); if (capraz) continue; const u0 = a0 * r / 4, u1 = a1 * r / 4, n0 = [Math.cos(a0), -Math.sin(a0), 0], n1 = [Math.cos(a1), -Math.sin(a1), 0], L = [[a0, z1, n0, u0], [a1, z1, n1, u1], [a1, tonoz, n1, u1], [a0, tonoz, n0, u0]].map(([a, z, nn, u]) => { const p = nokta(a, r, z); return [A.kose(p, nn, u, z / 4, g), p]; }), m = M.norm(M.add(n0, n1)); A.uc(L[0][0], L[1][0], L[2][0], L[0][1], L[1][1], L[2][1], m); A.uc(L[0][0], L[2][0], L[3][0], L[0][1], L[2][1], L[3][1], m); }
+  if (capraz) caprazTonoz(A,cx,ys,r,z1,tonoz,ton,silme);
+  if (silme) kemerSilmesi(A,cx,ys,r,z1,ton);
+
 }
 // zincirler: '|' dizisi tırmanılan zincir olur; halkalar bir düz bir yan dizilir
-export function zincir(A, x, z, y0, y1, { r = .062, tel = .021, k = Y.demir } = {}) { A.parca(x); A.kay = 0; const h = r * 2.5, n = Math.round((y1 - y0) / h), K = 10, S = 6; for (let i = 0; i < n; i++) { const yc = y1 - (i + .5) * h, yan = i % 2, I = []; for (let a = 0; a <= K; a++) { const t = a / K * Math.PI * 2, u = Math.cos(t) * r, w = Math.sin(t) * r * 1.0 + Math.sign(Math.sin(t)) * r * .55 * Math.min(1, Math.abs(Math.sin(t)) * 3), du = Math.cos(t), dw = Math.sin(t); I[a] = []; for (let s = 0; s < S; s++) { const f = s / S * Math.PI * 2, e = Math.cos(f), g = Math.sin(f), nu = du * e, nw = dw * e, uu = u + nu * tel, ww = w + nw * tel, d = g * tel, p = yan ? [x + d, yc + ww, z + uu] : [x + uu, yc + ww, z + d], m = yan ? [g, nw, nu] : [nu, nw, g]; I[a][s] = [A.kose(p, m, a / K, s / S * .1 + i * .13, { k, ton: .8 }), p, m]; } } for (let a = 0; a < K; a++) for (let s = 0; s < S; s++) { const q = [I[a][s], I[a + 1][s], I[a + 1][(s + 1) % S], I[a][(s + 1) % S]], m = M.norm(q.reduce((v, e) => M.add(v, e[2]), [0, 0, 0])); A.uc(q[0][0], q[1][0], q[2][0], q[0][1], q[1][1], q[2][1], m); A.uc(q[0][0], q[2][0], q[3][0], q[0][1], q[2][1], q[3][1], m); } } }
-export function zincirler(A, b, R) { const L = b.bul('|'), gor = new Set(); for (const q of L) { if (gor.has(q.c + ',' + q.r)) continue; let r = q.r; while (b.al(q.c, r - 1) === '|') r--; const ust = r; while (b.al(q.c, r) === '|') gor.add(q.c + ',' + r++); let t = ust; while (t > 0 && !b.kaya(q.c, t - 1)) t--; const y0 = b.h - r + .35, y1 = Math.min(b.h - t, b.h - ust + 8), Z = new Ag(); zincir(Z, q.x, 0, y0, y1); const z = { x: q.x, c: q.c, ust: y1, alt: y0, tepe: b.h - ust, a: 0, w: 0, a2: 0, w2: 0, tut: null }; b.zincirler.push(z); for (const p of Z.bitir()) { p.lo[0] -= 4; p.hi[0] += 4; A.ek.push({ ...p, zincir: z }); } void A; void R; } }
+export function zincir(A, x, z, y0, y1, { r = .062, tel = .021, k = Y.demir, isi = 0 } = {}) { A.parca(x); A.kay = 0; const h = r * 2.5, n = Math.round((y1 - y0) / h), K = 10, S = 6; for (let i = 0; i < n; i++) { const yc = y1 - (i + .5) * h, yan = i % 2, I = []; for (let a = 0; a <= K; a++) { const t = a / K * Math.PI * 2, u = Math.cos(t) * r, w = Math.sin(t) * r * 1.0 + Math.sign(Math.sin(t)) * r * .55 * Math.min(1, Math.abs(Math.sin(t)) * 3), du = Math.cos(t), dw = Math.sin(t); I[a] = []; for (let s = 0; s < S; s++) { const f = s / S * Math.PI * 2, e = Math.cos(f), g = Math.sin(f), nu = du * e, nw = dw * e, uu = u + nu * tel, ww = w + nw * tel, d = g * tel, p = yan ? [x + d, yc + ww, z + uu] : [x + uu, yc + ww, z + d], m = yan ? [g, nw, nu] : [nu, nw, g]; I[a][s] = [A.kose(p, m, a / K, s / S * .1 + i * .13, { k, ton: .8, isi }), p, m]; } } for (let a = 0; a < K; a++) for (let s = 0; s < S; s++) { const q = [I[a][s], I[a + 1][s], I[a + 1][(s + 1) % S], I[a][(s + 1) % S]], m = M.norm(q.reduce((v, e) => M.add(v, e[2]), [0, 0, 0])); A.uc(q[0][0], q[1][0], q[2][0], q[0][1], q[1][1], q[2][1], m); A.uc(q[0][0], q[2][0], q[3][0], q[0][1], q[2][1], q[3][1], m); } } }
+// Simülasyon, ağ oluşturulmadan önce de aynı zincirlere erişir.
+// Ağ tekrar kurulduğunda salınımı ve karakterin tuttuğu nesneyi koru.
+function zincirBul(b) {
+  const sonuc = [];
+  for (const { c, r, x } of b.bul('|')) {
+    if (b.al(c, r - 1) === '|') continue;
+    let dip = r, tavan = r;
+    while (b.al(c, dip) === '|') dip++;
+    while (tavan > 0 && !b.kaya(c, tavan - 1)) tavan--;
+    const tepe = b.h - r;
+    sonuc.push({ x, c, ust: Math.min(b.h - tavan, tepe + 8), alt: b.h - dip + .35,
+      tepe, a: 0, w: 0, a2: 0, w2: 0, tut: null });
+  }
+  return sonuc;
+}
+export function zincirler(A, b) {
+  for (const z of b.zincirler) {
+    const Z = new Ag();
+    zincir(Z, z.x, 0, z.alt, z.ust, b.o.zincir);
+    for (const p of Z.bitir()) {
+      p.lo[0] -= 4;
+      p.hi[0] += 4;
+      A.ek.push({ ...p, zincir: z });
+    }
+  }
+}
 // iki nokta arasında sarkan zincir ya da halat: k tane kısa parça
 export function sarkik(A, a, b, sark = .8, { r = .035, n = 14, k = Y.demir, ton = .7 } = {}) { const N = (t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - Math.sin(t * Math.PI) * sark, lerp(a[2], b[2], t)]; for (let i = 0; i < n; i++) { const p = N(i / n), q = N((i + 1) / n), d = M.sub(q, p), l = M.len(d), x = M.norm(d), z = M.norm(M.cross(x, [0, 1, 0])), y = M.cross(z, x), D = (v) => M.mad(M.mad(M.mul(x, v[0]), y, v[1]), z, v[2]), g = i % 2 ? r : r * .7; A.kutu([0, -g, -r], [l + r, g, r], { k, ton }, { pah: r * .5, f: (v) => M.add(p, D(v)), fn: D }); } }
 // korkuluklu taş geçit: ayaklar suda, uçlarından biri basamakla suya iner
@@ -78,6 +158,65 @@ export function serp(b, R, L, { ara = 15, z = -.8 } = {}) { if (!L?.length) retu
 // kuyu ağzından inen gün ışığı: karanlık bölümde birkaç ince eğik huzme, aydınlıkta tek geniş koni
 const kuyuIsik = (b, R, renk) => { const kr = b.o.karanlik ?? 0; for (const x of b.kuyular) { if (kr < .4) { b.isiklar.push({ p: [x, b.h + 5, -.7], yon: [(R() - .5) * .10, -1, 0], koni: .17, renk, guc: 20, r: b.h + 6, boy: .5, oncelik: .5 }); continue; } for (let i = 0; i < 3; i++) { const e = .30 + i * .055 + R() * .03; b.isiklar.push({ p: [x - .9 + i * .75 - e * 6, b.h + 5, -.9 - i * .5], yon: [e, -1, 0], koni: .038 + R() * .03, renk, guc: [13, 20, 9][i], r: b.h + 7, boy: .3, oncelik: .5 }); } } };
 const tavan = (A, b, k = Y.blok) => { const K = [-60, ...b.kuyular.flatMap((x) => [x - 1, x + 1]), b.w + 60]; for (let i = 0; i < K.length; i += 2) for (let x = K[i]; x < K[i + 1]; x += 12) A.kutu([x, b.h - .02, -2.4], [Math.min(K[i + 1], x + 12), b.h + 9, .8], { k: Y.kirik, ton: .3 }, { pah: .02 }); for (const x of b.kuyular) A.kutu([x - 1.1, b.h - 2, -2.5], [x + 1.1, b.h + 9, -2.3], { k, ton: .6 }, { pah: .02 }); };
+// Mevcut duvara oturan kör kemerler. Oynanış katılarına ve temanın rastgele dizisine dokunmaz.
+function kemerliCephe(A, b, { x0, x1, alt, ust, z = 1.08, goz = 3, kandiller = [], izgara = [] }) {
+  if (!(x1 > x0 && ust > alt && Number.isInteger(goz) && goz > 0))
+    throw new RangeError('Kemerli cephe ölçüleri geçersiz');
+  const R = mulberry(b.tohum + Math.round(x0 * 113));
+  const en = (x1 - x0) / goz, r = Math.min(.22, en * .055);
+  const bas = ust - en * .5 - .42;
+  if (bas - alt < 4 * r) throw new RangeError('Kemerli cephe yüksekliği yetersiz');
+  // Ön örgü, derindeki dolgunun gölge ızgarası içinde kalmasını önler.
+  A.kutu([x0 - r, alt, z - .32], [x1 + r, ust - .2, z + .015],
+    { k: Y.tugla, ton: .63 }, { pah: .01 });
+  for (let i = 0; i <= goz; i++) {
+    const x = x0 + i * en;
+    sutun(A, x, z + .22, alt, bas, r, { seg: 14, yiv: .035, ton: 1.1 });
+    A.kutu([x - r * 1.38, bas, z], [x + r * 1.38, ust - .54, z + .36],
+      { k: Y.tugla, ton: .88 }, { pah: .015 });
+    if (i < goz) {
+      kemer(A, x + r * 1.38, x + en - r * 1.38, bas, ust - .24, z, z + .36, R,
+        { n: 15, t: r * 1.3, ton: .88 });
+      A.kutu([x, ust - .38, z], [x + en - .01, ust - .18, z + .49], { k: Y.tas }, { pah: .036 });
+      A.kutu([x, ust - .53, z], [x + en - .01, ust - .38, z + .41], { k: Y.blok }, { pah: .022 });
+    }
+    if (i < goz && izgara.includes(i)) {
+      const cx = x + en / 2, yaricap = Math.min(en * .20, (bas - alt) * .23);
+      const y = alt + yaricap * 1.55;
+      // Su girişinin karanlık içi ve kemer eğrisine kadar uzanan demirler.
+      const karanlik = { k: Y.kirik, ton: 0, ao: 0 };
+      A.kutu([cx - yaricap, alt, z + .03], [cx + yaricap, y, z + .07], karanlik, { pah: 0 });
+      A.parca(cx);
+      const merkez = [cx, y, z + .07], normal = [0, 0, 1];
+      const tepe = A.kose(merkez, normal, 0, 0, karanlik);
+      let onceki, oncekiId;
+      for (let j = 0; j <= 14; j++) {
+        const aci = j * Math.PI / 14;
+        const p = [cx + yaricap * Math.cos(aci), y + yaricap * Math.sin(aci), z + .07];
+        const id = A.kose(p, normal, p[0] - cx, p[1] - y, karanlik);
+        if (j) A.uc(tepe, oncekiId, id, merkez, onceki, p, normal);
+        onceki = p;
+        oncekiId = id;
+      }
+      kemer(A, cx - yaricap, cx + yaricap, y, y + yaricap + .21, z + .025, z + .18, R,
+        { n: 11, t: .16, ton: .6 });
+      for (let j = -4; j <= 4; j++) {
+        const dx = j * yaricap / 5;
+        A.kutu([cx + dx - .026, alt, z + .08], [cx + dx + .026, y + Math.sqrt(yaricap ** 2 - dx ** 2), z + .14],
+          { k: Y.demir }, { pah: .012 });
+      }
+      for (const x of [cx - yaricap - .08, cx + yaricap + .08])
+        A.kutu([x - .09, alt, z], [x + .09, y, z + .22], { k: Y.blok });
+      A.kutu([cx - yaricap, y - .12, z + .14], [cx + yaricap, y - .04, z + .18], { k: Y.demir });
+    }
+    if (kandiller.includes(i)) {
+      const y = bas - .62;
+      A.kutu([x - .105, y - .12, z + .32], [x + .105, y, z + .76], { k: Y.demir });
+      kandilKoy(b, x, y, z + .64, { s: .8, guc: 2.1, r: 4.6, hava: .18, golge: false, oncelik: 1.9 });
+    }
+  }
+}
+
 // temaların kendi havası; oyun Bolum({ sis, ortam, isikRenk, kandil }) ile değiştirebilir
 export const TEMA_HAVA = { sarnic: { kuyu: 27, kandil: 'mesale' }, magara: { kuyu: 34, kandil: 'kristal', isikRenk: [.16, .72, 1], sis: { alt: [.018, .085, .105], ust: [.012, .018, .045] }, ortam: { ust: [.006, .010, .018], arka: [.018, .070, .088] } } };
 // temalar: haritayı mekâna çevirir. Yeni tema: TEMA.ad = (A, b, R) => { ... }
@@ -85,8 +224,15 @@ export const TEMA = {
   // Yerebatan: tuğla tonozlu su sarnıcı, arkaya sıra sıra mermer sütun
   sarnic(A, b, R) {
     tasOrgu(A, b, R); iskele(A, b, R); const kr = b.o.karanlik ?? 0, adim = b.o.aralik ?? 4.8, ys = b.o.kemer ?? 11.4;
-    for (const { x, y } of b.bul('I')) { sutun(A, x, 1.18, y - .5, ys + 1.4, .40, { ton: .9, seg: 22, k: R() < .4 ? Y.yosun : Y.tas }); A.kutu([x - .75, y - 1.6, .72], [x + .75, y - .5, 1.72], { k: Y.blok, ton: .8 }, { pah: .05 }); if (b.su < y - 1.6) A.kutu([x - .55, b.su - 1, .85], [x + .55, y - 1.6, 1.6], { k: Y.kirik, ton: .7 }, { pah: .05 }); }
-    const sira = [-4.6, -9.6, -15.4, -22.4, -31]; sira.forEach((z, j) => { const kay = j % 2 ? 0 : adim / 2, pay = 16 + j * 9, r = .46 + j * .02, arka = sira[j + 1] ?? z - 8; for (let i = Math.floor(-pay / adim); i * adim < b.w + pay; i++) { const x = i * adim + kay * 0 + (R() - .5) * .1; sutun(A, x, z, b.su - .8, ys, r, { seg: j < 2 ? 18 : 10, ton: .8 + R() * .4, k: R() < .25 ? Y.yosun : Y.tas, yiv: j < 3 && R() < .3 ? .06 : 0 }); if (j < 4) { A.kay = 0; A.kutu([x - r * 1.22, ys, z - .5], [x + r * 1.22, 18.5, z + .5], { k: Y.tugla, ton: .9 }, { pah: .02, atla: 'z-y-y+' }); } if (j < 4) kemer(A, x + r * 1.2, x + adim - r * 1.2, ys, 18.5, z - .5, z + .5, R, { tonoz: arka, ayrinti: j < 3, ton: .9 + R() * .2 }); } });
+    for (const { x, taban, r } of b.siperler) { const y=taban+.5; sutun(A, x, 1.18, taban, ys + 1.4, r, { ton: .9, seg: 22, k: R() < .4 ? Y.yosun : Y.tas }); A.kutu([x - .75, y - 1.6, .72], [x + .75, y - .5, 1.72], { k: Y.blok, ton: .8 }, { pah: .05 }); if (b.su < y - 1.6) A.kutu([x - .55, b.su - 1, .85], [x + .55, y - 1.6, 1.6], { k: Y.kirik, ton: .7 }, { pah: .05 }); }
+    const sira = [-4.6, -9.6, -15.4, -22.4, -31]; sira.forEach((z, j) => { const pay = 16 + j * 9, r = .46 + j * .02, arka = sira[j + 1] ?? z - 8; for (let i = Math.floor(-pay / adim); i * adim < b.w + pay; i++) { const x = i * adim + (R() - .5) * .035; sutun(A, x, z, b.su - .8, ys, r, { seg: j < 2 ? 18 : 10, ton: .8 + R() * .4, k: R() < .25 ? Y.yosun : Y.tas, yiv: j < 3 && R() < .3 ? .06 : 0 }); if (j < 4) { A.kay = 0; A.kutu([x - r * 1.22, ys, z - .5], [x + r * 1.22, 18.5, z + .5], { k: Y.tugla, ton: .9 }, { pah: .02, atla: 'z-y-y+' }); } if (j < 4) kemer(A, x + r * 1.2, x + adim - r * 1.2, ys, 18.5, z - .5, z + .5, R, { tonoz: arka + .5, capraz: j < 2, silme: j === 0, ayrinti: j < 3, ton: .9 + R() * .2 }); } });
+    // Kemer dizisinin üstündeki duvarı bağlayan kademeli taş silme.
+    for (let i=-3; i*adim<b.w+16; i++) {
+      const x=i*adim, y=ys+adim*.5+.18;
+      for (const [h,d] of [[0,.12],[.16,.21]]) {
+        A.kutu([x,y+h,-4.32],[x+adim-.015,y+h+.15,-4.10+d],{k:Y.tas,ton:.85},{pah:.025});
+      }
+    }
     zincirler(A, b, R); const taban = (x) => { for (let r = 2; r < b.h; r++) if (b.kaya(Math.floor(x), r) || b.al(Math.floor(x), r) === '=') return b.h - r; return b.su; }, n0 = Math.ceil(2 / adim), n1 = Math.floor((b.w - 2) / adim);
     // yakın sütunlarda kandiller (yandıkları yer aynı zamanda ışık), derinde seyrek ve sönük olanlar
     for (let i = n0, k = 0; i <= n1; i += (k++ % 2 ? 2 : 3) + Math.round(kr * 3)) { const x = i * adim, y = b.kaya(Math.floor(x), b.h - 1 - Math.floor(b.su + 4)) ? null : Math.min(taban(x), ys - 4) + 2.6 + R() * .5; if (y) kandilKoy(b, x, y, -4.10, { guc: 6.2 * (1 - kr * .45), r: 11 - kr * 3 }); } for (let i = -2; i * adim < b.w + 12; i++) { if (R() < kr * .8) continue; const j = 1 + ((i * 7 + 21) % 3); kandilKoy(b, i * adim, b.su + 3.4 + R() * 3, sira[j] + .52 + j * .02, { guc: (8 + j * 5) * (1 - kr * .6), r: 10, boy: .2, titre: .12, oncelik: .35, golge: false }); }
@@ -106,7 +252,7 @@ export const TEMA = {
   magara(A, b, R) {
     tasOrgu(A, b, R, { k: Y.kirik, sira: .8, en: [.8, 2.1], oyna: .16, girinti: .30, doseme: Y.yosun }); iskele(A, b, R); zincirler(A, b, R); const ys = b.o.kemer ?? b.h - 5, dip = Math.max(b.su, 0) - 1.2;
     const kaya = (x, z, y0, y1, r, k = Y.kirik) => { const n = 9, P = []; for (let i = 0; i <= n; i++) { const t = i / n, bel = .42 + .9 * Math.abs(t - .52) ** 1.5 * 2.2; P.push([r * bel * (.82 + R() * .36), y0 + (y1 - y0) * t]); } A.torna(P, x, z, 9, { k, ton: .7 + R() * .4 }, { don: R() * 6 }); }, sark = (x, z, y, h, r) => A.torna([[r * 1.5, y + .3], [r, y - h * .12], [r * .55, y - h * .45], [r * .26, y - h * .8], [0, y - h]], x, z, 8, { k: Y.kirik, ton: .7 + R() * .3 }, { don: R() * 6 }), dik = (x, z, y, h, r) => A.torna([[r * 1.5, y - .2], [r, y + h * .12], [r * .5, y + h * .5], [r * .24, y + h * .85], [0, y + h]], x, z, 8, { k: R() < .5 ? Y.yosun : Y.kirik, ton: .7 + R() * .3 }, { don: R() * 6 });
-    for (const { x, y } of b.bul('I')) kaya(x, 1.18, Math.min(y - .6, b.su + 1) - 2, b.h - 1, .72, Y.yosun);
+    for (const { x, taban, r } of b.siperler) kaya(x, 1.18, Math.min(taban - .1, b.su + 1) - 2, b.h - 1, r, Y.yosun);
     const sira = [-5, -10, -16.5, -25]; sira.forEach((z, j) => { const pay = 14 + j * 9; for (let x = -pay; x < b.w + pay; x += 5.5 + R() * 7 + j) { const q = R(); if (q < .45) kaya(x, z - R() * 2, dip, b.h + 1, 1 + R() * .9 + j * .35); else { dik(x, z - R() * 2, dip, 3 + R() * (4 + j * 1.5), .7 + R() * .7 + j * .2); sark(x + R() * 2, z - R() * 2, b.h - .5, 3 + R() * 6, .6 + R() * .6); }
         if (R() < .75) { const h = 2.6 + R() * 5, kx = x + 2; A.torna([[.95, -.2], [.8, h * .2], [.5, h * .6], [.34, h * .93], [0, h]], kx, z + .4, 8, { k: Y.kirik, ton: .8 }, { y: dip, don: R() * 6 }); kandilKoy(b, kx, dip + h - .12, z + .4, { guc: 7 + j * 5, r: 10 + j * 2, boy: .25, titre: .04, oncelik: j ? .45 : 1, golge: j === 0, hava: .4, s: 1.2 + j * .5 }); } }
       for (let x = -pay; x < b.w + pay; x += 3) { A.kay = (R() * 8) | 0; const h = 1.5 + R() * 3 - j * .2; A.kutu([x - .3, ys + 3 - h * .5, z - 2.4], [x + 3.3, b.h + 4, z + .6], { k: Y.kirik, ton: .6 + R() * .3 }, { pah: .35, oyna: .7, R, atla: 'z-y+' }); } });
@@ -118,7 +264,8 @@ export const TEMA = {
 };
 export class Bolum {
   // satirlar: eşit uzunlukta dizeler; tema: TEMA adı ya da işlev; su: su yüzeyinin y'si; isiklar: durağan ışıklar [{p, renk, guc, r, ...}]; sis, ortam: SahneCizici'ye geçer
-  constructor(satirlar, { tema = 'sarnic', su = null, isiklar = [], tohum = 7, ...o } = {}) { const uz = Math.max(...satirlar.map((r) => r.length)), kisa = satirlar.findIndex((r) => r.length !== uz); if (kisa >= 0) { console.warn(`Harita satırları eşit değil: ${kisa}. satır ${satirlar[kisa].length}, en uzunu ${uz}`); satirlar = satirlar.map((r) => r.padEnd(uz, '#')); } this.s = satirlar; this.h = satirlar.length; this.w = Math.max(...satirlar.map((r) => r.length)); this.su = su ?? -9; this.suVar = su !== null; this.tema = tema; this.isiklar = isiklar; this.tohum = tohum; this.o = o = { ...TEMA_HAVA[tema], ...o }; this.engel = []; this.zincirler = []; this.susler = []; this.kendiIsik = isiklar; this.kuyuAc(o.kuyu ?? 0); satirlar = this.s; const t = performance.now(); this.yer = {}; satirlar.forEach((r, i) => { for (let c = 0; c < r.length; c++) if (r[c] !== '.' && r[c] !== '#' && r[c] !== '=') (this.yer[r[c]] ||= []).push({ x: c + .5, y: this.h - i - .5, c, r: i }); }); for (const k in this.yer) this.yer[k].sort((a, b) => a.x - b.x); this.ms = performance.now() - t; }
+  constructor(satirlar, { tema = 'sarnic', su = null, isiklar = [], tohum = 7, ...o } = {}) { const uz = Math.max(...satirlar.map((r) => r.length)), kisa = satirlar.findIndex((r) => r.length !== uz); if (kisa >= 0) { console.warn(`Harita satırları eşit değil: ${kisa}. satır ${satirlar[kisa].length}, en uzunu ${uz}`); satirlar = satirlar.map((r) => r.padEnd(uz, '#')); } this.s = satirlar; this.h = satirlar.length; this.w = Math.max(...satirlar.map((r) => r.length)); this.su = su ?? -9; this.suVar = su !== null; this.tema = tema; this.isiklar = isiklar; this.tohum = tohum; this.o = o = { ...TEMA_HAVA[tema], ...o }; this.engel = []; this.susler = []; this.kendiIsik = isiklar; this.kuyuAc(o.kuyu ?? 0); satirlar = this.s; const t = performance.now(); this.yer = {}; satirlar.forEach((r, i) => { for (let c = 0; c < r.length; c++) if (r[c] !== '.' && r[c] !== '#' && r[c] !== '=') (this.yer[r[c]] ||= []).push({ x: c + .5, y: this.h - i - .5, c, r: i }); }); for (const k in this.yer) this.yer[k].sort((a, b) => a.x - b.x); this.zincirler = zincirBul(this);
+    this.siperler = this.bul('I').map(q => ({x:q.x, taban:q.y-.5, r:this.o.siperYaricapi??(tema === 'magara' ? .72 : .40)})); this.ms = performance.now() - t; }
   // tavana kuyu ağzı açar: her `ara` metrede bir, altı boş olan yere (ara dizi ise tam o x'lere)
   kuyuAc(ara) { this.kuyular = []; if (!ara) return; const S = this.s.map((r) => [...r]), der = (c) => { let r = 0; while (r < this.h && S[r][c] === '#') r++; return r; }, uygun = (c) => c > 1 && c < this.w - 3 && [c - 1, c, c + 1, c + 2].every((q) => der(q) > 0 && der(q) < 4), L = Array.isArray(ara) ? ara : Array.from({ length: Math.floor(this.w / ara) }, (_, i) => (i + .5) * ara + Math.sin(i * 5) * ara * .18); for (const x of L) { let c = Math.floor(x); for (let k = 0; k < 6 && !uygun(c); k++) c++; if (!uygun(c)) continue; for (const q of [c, c + 1]) for (let r = der(q) - 1; r >= 0; r--) S[r][q] = ' '; this.kuyular.push(c + 1); } this.s = S.map((r) => r.join('')); }
   al(c, r) { return this.s[r]?.[c] ?? (r < 0 || c < 0 || c >= this.w ? '#' : '.'); }
@@ -137,7 +284,7 @@ export class Bolum {
   top(x, z, y) { return this.zemin(x, y ?? this.bakY ?? 0); } near() { return []; } ground(x) { return this.top(x); } height(x) { return this.top(x); } type() { return 0; } water() { return this.suVar ? this.su : null; }
   // (x0,y0) → (x1,y1) arasında katı var mı (hareketli katılar dahil)
   gorur(x0, y0, x1, y1) { const l = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(l / .2); for (let i = 1; i < n; i++) { const x = lerp(x0, x1, i / n), y = lerp(y0, y1, i / n); if (this.kati(x, y)) return false; for (const e of this.engel) if (x > e.x0 && x < e.x1 && y > e.y0 && y < e.y1 && !e.saydam) return false; } return true; }
-  agKur() { this.zincirler.length = 0; this.susler = []; this.isiklar = [...this.kendiIsik]; const A = new Ag(), R = mulberry(this.tohum), t = performance.now(); (typeof this.tema === 'function' ? this.tema : TEMA[this.tema])(A, this, R); const p = A.bitir(); this.agMs = performance.now() - t; return p; }
+  agKur() { this.susler = []; this.isiklar = [...this.kendiIsik]; const A = new Ag(), R = mulberry(this.tohum), t = performance.now(); (typeof this.tema === 'function' ? this.tema : TEMA[this.tema])(A, this, R); for (const cephe of this.o.cepheler || []) kemerliCephe(A, this, cephe); const p = A.bitir(); this.agMs = performance.now() - t; return p; }
   // zincirler sarkaç gibi salınır; tutan varsa ağırlığı onun yerindedir
   zincirAdim(dt) { this.zt = (this.zt || 0) + dt; for (const z of this.zincirler) { const L = Math.max(1.2, z.ust - (z.tut ?? z.alt)); z.w += (-(13 / L) * z.a - z.w * (z.tut !== null ? .55 : .8) + Math.sin(this.zt * .9 + z.x) * .012) * dt; z.a = clamp(z.a + z.w * dt, -.42, .42); z.w2 += ((z.a * .35 - z.w * .5 - z.a2) * 26 - z.w2 * 2.6) * dt; z.a2 = clamp(z.a2 + z.w2 * dt, -.6, .6); } }
   // ışık gölgesi için uzaklık alanı: hücre başına 4 örnek, metre; içerde eksi

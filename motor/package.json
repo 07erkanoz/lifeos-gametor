@@ -13,7 +13,11 @@
     "./dunya": "./js/world.js",
     "./fizik": "./js/vehicle.js",
     "./sina": "./test/lib.mjs",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./platform": {
+      "types": "./platform.d.ts",
+      "default": "./js/platformSim.js"
+    }
   },
   "bin": {
     "gametor": "bin/gametor.mjs"

@@ -1,5 +1,5 @@
 precision highp float; in vec2 vUV; out vec4 o; uniform sampler2D tC, tD, tB; uniform vec2 uPx; uniform vec4 uG; // pozlama, zaman, vinyet, doygunluk
-uniform sampler2D tE; uniform float uPoz; uniform vec4 uL; // sıcaklık, damla
+uniform sampler2D tE; uniform float uPoz; uniform vec4 uL; // sıcaklık, uyarlamalı ayrıntı
 #include "coc.glsl"
 vec3 aces(vec3 c){ return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.); }
 #ifdef AGX
@@ -9,6 +9,18 @@ vec3 agx(vec3 v){ v = mat3(.842479062253094,.0423282422610123,.0423756549057051,
 uniform sampler2D tAO;
 #endif
 vec3 T(vec2 u){ return texture(tC,u).rgb; }
+// Ek tampon gerekmez. Pozlanmış doğrusal parlaklığı kullan, siyahı sabit tut.
+const vec3 luma = vec3(.2126,.7152,.0722);
+vec3 tonDenge(vec3 renk) {
+  float y = dot(renk,luma);
+  float golge = 1.-smoothstep(.002,.12,y);
+  float kazanc = 1.+.46*golge;
+  // Çok parlak kaynakları film eğrisinin beyaza kırptığı aralığa girmeden sıkıştır.
+  float tepe = max(max(renk.r,renk.g),renk.b);
+  float fazla = max(tepe-.8,0.);
+  kazanc *= (min(tepe,.8)+fazla/(1.+.25*fazla))/max(tepe,1e-7);
+  return renk*mix(1.,kazanc,uL.y);
+}
 void main(){ vec2 uv = vUV;
 #ifdef FXAA
   vec4 m = texture(tC,uv); vec3 lw = vec3(.3,.59,.11); float M = dot(min(m.rgb,4.),lw), a = dot(min(T(uv+uPx*vec2(-1,-1)),4.),lw), b = dot(min(T(uv+uPx*vec2(1,-1)),4.),lw), c = dot(min(T(uv+uPx*vec2(-1,1)),4.),lw), d = dot(min(T(uv+uPx*vec2(1,1)),4.),lw); vec2 dir = vec2(-((a+b)-(c+d)),(a+c)-(b+d)); float rd = max((a+b+c+d)*.03,.008); dir = clamp(dir/(min(abs(dir.x),abs(dir.y))+rd),-8.,8.)*uPx; vec3 A = .5*(T(uv+dir*(-1./6.))+T(uv+dir*(1./6.))); vec3 B = A*.5+.25*(T(uv-dir*.5)+T(uv+dir*.5)); float lb = dot(min(B,4.),lw); vec3 col = (lb<min(M,min(min(a,b),min(c,d)))||lb>max(M,max(max(a,b),max(c,d))))?A:B;
@@ -16,7 +28,12 @@ void main(){ vec2 uv = vUV;
   vec4 m = texture(tC,uv); vec3 col = m.rgb;
 #endif
 #ifdef SHARP
-  vec3 bl = (T(uv+uPx*vec2(1,0))+T(uv-uPx*vec2(1,0))+T(uv+uPx*vec2(0,1))+T(uv-uPx*vec2(0,1)))*.25; col = max(col+(col-bl)*.22,0.);
+  vec3 bl = (T(uv+uPx*vec2(1,0))+T(uv-uPx*vec2(1,0))+T(uv+uPx*vec2(0,1))+T(uv-uPx*vec2(0,1)))*.25;
+  // Lamba ve siluet sınırlarında keskinleştirme taşmasın. Düz yüzeyde dokuyu koru.
+  float y = dot(col,luma), komsu = dot(bl,luma);
+  float fark = (y-komsu)/(y+komsu+.002);
+  float detay = clamp(fark*.91,-.16,.16)*(1.-smoothstep(.28,.78,abs(fark)));
+  col = mix(max(col+(col-bl)*.22,0.),col*(1.+detay),uL.y);
 #endif
 #ifdef DOF
   vec4 d4 = texture(tD,uv); float k = max(abs(coc(m.a))*.5,d4.a); col = mix(col,d4.rgb,smoothstep(.35,1.3,k));
@@ -25,7 +42,8 @@ void main(){ vec2 uv = vUV;
   { float a = 0., w = 0.; for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec4 s = texture(tAO,uv+(vec2(i,j)*2.-1.)*uPx*2.); a += s.r; w += 1.; } a /= w; col *= mix(vec3(1.),vec3(a),.85); }
 #endif
   col += texture(tB,uv).rgb*.085; col *= uG.x*(uPoz>.5 ? texelFetch(tE,ivec2(0),0).r : 1.); col *= mix(vec3(1.),vec3(1.06,1.,.90),uL.x);
-  vec2 q = uv-.5; col *= 1.-dot(q,q)*uG.z; 
+  vec2 q = uv-.5; col *= 1.-dot(q,q)*uG.z;
+  col = tonDenge(max(col,0.));
 #ifdef AGX
   col = agx(col*1.42);
 #else

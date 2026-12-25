@@ -2,77 +2,367 @@
 //   platformOyunu({ ad: 'Yerebatan', harita: SATIRLAR, tema: 'sarnic', su: 4, oyuncu: { kisi: 'saye', takilar: [...] }, bekci: { kisi: 'kandilci', takilar: [...] }, sozler: { 1: ['ses.mp3', 'metin'] } })
 // Haritadaki harfler: P başlangıç, E çıkış, K kontrol noktası, C sandık, L kol, H kapı (kol kendine en yakın kapıyı açar), G nöbetçi, F yem ışığı (ateşböceği), 1-9 söz, M hatıra, p yer adı, D damla, I arkasına saklanılan sütun, | zincir, = tahta, # taş
 // Fazlası için kancalar: kur(oyun), adim(oyun, dt, giris), sahne(S, dt, oyun), olay(ad, veri, oyun)
-import * as M from './math.js'; import { Shell } from './shell.js'; import { SahneCizici } from './sahneciz.js'; import { Bolum } from './bolum.js'; import { Platformcu, Sandik, Bekci, SahneKamera } from './platformcu.js'; import { Kisi } from './kisi.js'; import { Takilar } from './takilar.js'; import { sesPaketi } from './sesler.js'; import { time } from './ui.js';
+import { sizintilar, damlaAdim } from './sizinti.js';
+import * as M from './math.js'; import { Shell } from './shell.js'; import { SahneCizici } from './sahneciz.js'; import { PlatformSim } from './platformSim.js'; import { SahneKamera } from './platformcu.js'; import { Kisi } from './kisi.js'; import { Takilar } from './takilar.js'; import { sesPaketi } from './sesler.js'; import { time } from './ui.js';
 const { clamp, lerp } = M, R = Math.random, ye = (dt, k) => 1 - Math.exp(-dt * k), $ = (s) => document.querySelector(s);
 const MODEL = { sandik: 'sandik', kapi: 'kapi', kaide: 'kaide', kol: 'kolu' }, AD = { sure: 'Süre', yem: 'Işık', hatira: 'Hatıra', yakalanma: 'Yakalanma', son: 'Bölüm bitti' }, ISIK = { sakin: [.22, .95, .86], suphe: [1, .30, .12], dal: [1, .47, .13] };
 // ses adları: dosyalar sesPaketi'nin adlarıyla (step_1.wav → 'step'); oyun başka ad kullanıyorsa sesAdi ile eşler
 const SES = { adim: 'step', tahta: 'step_wood', zincir: 'chain', gicir: 'creak', kol: 'lever', kapi: 'gate', damla: 'drip', zipla: 'jump', in: 'land', yem: 'firefly', gordu: 'alert', suphe: 'suspect', al: 'pickup', at: 'throw', kontrol: 'solve', su: 'splash', it: 'grind', hatira: 'memory', olum: 'death' };
 const IPUCU = { yuru: ['<b>A D</b> yürü · <b>Boşluk</b> zıpla', 'Sol topuzla yürü, <b>Zıpla</b> ile atla'], zincir: ['Zincire zıpla: <b>W</b> yukarı, <b>S</b> aşağı, <b>A D</b> salla', 'Zincire zıpla; topuzla tırman, yana itip salla'], sandik: ['Sandığı duvarın dibine it, üstünden sıçra'], kol: ['<b>E</b> ile kolu çevir', '<b>Kullan</b> ile kolu çevir'], bekci: ['Nöbetçi ışığıyla arar. <b>Shift</b> sessiz yürütür; sütunun arkasında dur', 'Nöbetçi ışığıyla arar. Yavaş yürü, sütunun arkasında dur'], yem: ['<b>F</b> ışığı salar: nöbetçi ona dalar', '<b>Işık</b> yemi salar: nöbetçi ona dalar'], yuvar: ['Koşarken <b>C</b> ile yuvarlan', 'Koşarken <b>Yuvarlan</b>'] };
 const css = (T) => `${T.yazi ? `@font-face{font-family:Oyun;src:url(${T.yazi})}` : ''}:root{--f:${T.yazi ? 'Oyun,' : ''}Georgia,serif;--k:#ecd9ae;--ink:#231510}#menu h1,#load h1{font-size:clamp(54px,11vw,128px);font-weight:400;color:#f3dca6;text-shadow:0 4px 30px #000c;letter-spacing:.01em}#menu{background:linear-gradient(90deg,#0d0709d9,#0d070900 62%)}#menu .mw{margin-left:max(5vw,12px);width:min(520px,100%)}#menu p{color:#e8c890;font:400 clamp(17px,2.2vw,25px)/1.35 var(--f)}#load{background:#120a0c}#metin{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:min(860px,86vw);text-align:center;color:#ffdf9c;font:400 clamp(20px,2.9vw,38px)/1.25 var(--f);text-shadow:0 2px 14px #000,0 0 40px #000a;opacity:0;transition:opacity .9s}#metin.on,#ipucu.on{opacity:1}#ipucu{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:min(760px,64vw);color:#f0dcb4;font:500 clamp(14px,1.5vw,19px)/1.5 system-ui;text-align:center;opacity:0;transition:opacity .5s;text-shadow:0 1px 8px #000}#ipucu b{display:inline-block;padding:1px 9px;margin:0 2px;border:1px solid #f0dcb488;border-radius:5px;font-weight:600}#say{position:absolute;left:calc(20px + var(--sl));top:calc(18px + var(--st));color:#ffd98e;font:400 24px/1 var(--f);text-shadow:0 1px 8px #000}#card,#clock{display:none}${T.css || ''}`;
-export class PlatformOyunu {
+export class PlatformOyunu extends PlatformSim {
   constructor(T) {
-    this.T = T; this.B = new Bolum(T.harita, { tema: T.tema || 'sarnic', su: T.su ?? null, ...T.bolum }); this.mdl = { ...MODEL, ...T.modeller }; this.ad = { ...AD, ...T.adlar }; this.cam = new SahneKamera({ x0: 0, x1: this.B.w, y0: (T.su ?? 0) - 2.8, y1: this.B.h + .8, ...T.kamera }); this.sure = 0; this.menuIlk = 1; this.zn = 0; this.halka = []; this.kapilar = []; this.kollar = []; this.yem = []; this.yazi = this.not = 0; this.kiz = 0;
-    const T_ = this, o = T.oyuncu, dug = { zip: { label: 'Zıpla', keys: ['Space'], big: true } }, X = (k) => this.B.bul(k); if (X('F').length) dug.at = { label: 'Işık', keys: ['KeyF'] }; if (X('L').length || T.kullan) dug.kul = { label: 'Kullan', keys: ['KeyE', 'Enter'] }; dug.yuvar = { label: 'Yuvarlan', keys: ['KeyC', 'ControlLeft'] }; dug.sessiz = { label: 'Sessiz', keys: ['ShiftLeft'] };
-    this.sh = new Shell({ title: T.ad, intro: T.giris, map: this.B, cizici: SahneCizici, karakterler: [...new Set([o.kisi, T.bekci?.kisi, ...(T.karakterler || [])].filter(Boolean))], sade: true, blur: false, menuKendi: true, audio: T.sesler ? sesPaketi(T.sesler) : undefined, css: css(T), buttons: dug, ayarlar: [{ ad: 'Kamera', anahtar: 'kadraj', secenek: [[.72, 'Yakın'], [1, 'Normal'], [1.25, 'Geniş']], varsayilan: 1 }, ...(T.ayarlar || [])],
-      setup: (s) => T_.kur(s), start: () => { T_.bastan(); if (T.basSoz) setTimeout(() => T_.sh.state === 'play' && T_.soz('bas', T.basSoz), 900); }, step: (dt, i) => T_.adim(dt, i), hud: (dt) => T_.hud(dt), scene: (dt) => T_.sahne(dt) });
+    super(T);
+    for (const u of this.uyarilar) console.warn(u);
+    this.mdl = { ...MODEL, ...T.modeller };
+    this.ad = { ...AD, ...T.adlar };
+    this.cam = new SahneKamera({ x0: 0, x1: this.B.w, y0: (T.su ?? 0) - 2.8, y1: this.B.h + 0.8, ...T.kamera });
+    this.sure = 0;
+    this.menuIlk = 1;
+    this.zn = 0;
+    this.halka = [];
+    this.yazi = this.not = 0;
+    this.kiz = 0;
+    const o = T.oyuncu,
+      dug = { zip: { label: 'Zıpla', keys: ['Space'], big: true } },
+      X = (k) => this.B.bul(k);
+    if (X('F').length || T.stok?.ilk || T.stok?.kontrolAlt) dug.at = { label: 'Işık', keys: ['KeyF'] };
+    if (X('L').length || T.kullan) dug.kul = { label: 'Kullan', keys: ['KeyE', 'Enter'] };
+    dug.yuvar = { label: 'Yuvarlan', keys: ['KeyC', 'ControlLeft'] };
+    dug.sessiz = { label: 'Sessiz', keys: ['ShiftLeft'] };
+    this.sh = new Shell({
+      title: T.ad,
+      intro: T.giris,
+      map: this.B,
+      cizici: SahneCizici,
+      karakterler: [...new Set([o.kisi, T.bekci?.kisi, ...(T.karakterler || [])].filter(Boolean))],
+      sade: true,
+      blur: false,
+      menuKendi: true,
+      audio: T.sesler ? sesPaketi(T.sesler) : undefined,
+      css: css(T),
+      buttons: dug,
+      ayarlar: [
+        {
+          ad: 'Kamera',
+          anahtar: 'kadraj',
+          secenek: [
+            [0.72, 'Yakın'],
+            [1, 'Normal'],
+            [1.25, 'Geniş'],
+          ],
+          varsayilan: 1,
+        },
+        ...(T.kamera?.gecitler?.length ? [{
+          ad: 'Geçit kamerası', anahtar: 'gecitKamera',
+          secenek: [[0, 'Kapalı'], [1, 'Açık']], varsayilan: 0,
+        }] : []),
+        ...(T.ayarlar || []),
+      ],
+      setup: (s) => this.kur(s),
+      start: () => {
+        if (!this.devamIstegi || !this.devam(this.devamIstegi)) {
+          this.bastan();
+          this.gorunumuSifir();
+        }
+        this.devamIstegi = null;
+      },
+      step: (dt, i) => this.adim(dt, i),
+      hud: (dt) => this.hud(dt),
+      scene: (dt) => this.sahne(dt),
+    });
   }
-  async ac() { const T = this; await this.sh.boot(); this.sh.expose({ oyun: this, B: this.B, cam: this.cam, saye: () => T.kisi, ol: (n) => T.ol(n), get me() { return T.me; }, get bekci() { return T.bekci; }, get kapi() { return T.kapilar[0]; }, get kol() { return T.kollar[0]; }, get sandik() { return T.sandik; }, get alinan() { return T.alinan; }, get kontrol() { return T.kontrol; }, get yem() { return T.yem; } }); return this; }
-  X(k) { return this.B.bul(k); }
-  ses(k, o) { this.sh.snd.cal?.(this.T.sesAdi?.[k] ?? SES[k] ?? k, o); }
-  de(t, s = 5) { const e = $('#metin'); e.textContent = t; e.classList.add('on'); this.yazi = s; }
-  ipucu(k, s = 6.5) { if (this.gorulen.has(k) || this.T.ipuclari === false) return; this.gorulen.add(k); const L = [].concat(this.T.ipuclari?.[k] ?? IPUCU[k]), e = $('#ipucu'); e.innerHTML = document.body.classList.contains('kb') ? L[0] : L[1] ?? L[0]; e.classList.add('on'); this.not = s; }
-  soz(k, [ses, metin]) { if (this.fisil.has(k)) return; this.fisil.add(k); this.de(metin, 6.5); if (ses) this.sh.snd.konus?.(ses); }
-  toz(x, y, n) { for (let i = 0; i < n; i++) this.sh.parts.emit([x + (R() - .5) * .3, y + .04, (R() - .5) * .4], [(R() - .5) * 1.4, .3 + R() * .5, (R() - .5) * .6], .035, [.30, .20, .13, .30], .6, -.2); }
+  async ac() {
+    const T = this;
+    await this.sh.boot();
+    if (this.T.kayit && this.sh.app && this.kisi) this.kayitMenu(this.sh);
+    this.sh.expose({
+      oyun: this,
+      B: this.B,
+      cam: this.cam,
+      saye: () => T.kisi,
+      ol: (n) => T.ol(n),
+      get me() {
+        return T.me;
+      },
+      get bekci() {
+        return T.bekci;
+      },
+      get kapi() {
+        return T.kapilar[0];
+      },
+      get kol() {
+        return T.kollar[0];
+      },
+      get sandik() {
+        return T.sandik;
+      },
+      get alinan() {
+        return T.alinan;
+      },
+      get kontrol() {
+        return T.kontrol;
+      },
+      get yem() {
+        return T.yem;
+      },
+    });
+    return this;
+  }
+  ses(k, o) {
+    this.sh.snd.cal?.(this.T.sesAdi?.[k] ?? SES[k] ?? k, o);
+  }
+  de(t, s = 5) {
+    const e = $('#metin');
+    e.textContent = t;
+    e.classList.add('on');
+    this.yazi = s;
+  }
+  ipucu(k, s = 6.5) {
+    if (this.gorulen.has(k) || this.T.ipuclari === false) return;
+    this.gorulen.add(k);
+    const L = [].concat(this.T.ipuclari?.[k] ?? IPUCU[k]),
+      e = $('#ipucu');
+    e.innerHTML = document.body.classList.contains('kb') ? L[0] : (L[1] ?? L[0]);
+    e.classList.add('on');
+    this.not = s;
+  }
+  toz(x, y, n) {
+    for (let i = 0; i < n; i++)
+      this.sh.parts.emit(
+        [x + (R() - 0.5) * 0.3, y + 0.04, (R() - 0.5) * 0.4],
+        [(R() - 0.5) * 1.4, 0.3 + R() * 0.5, (R() - 0.5) * 0.6],
+        0.035,
+        [0.3, 0.2, 0.13, 0.3],
+        0.6,
+        -0.2,
+      );
+  }
   kur(s) {
-    const { T, B } = this, rd = s.app.rd, o = T.oyuncu, g = T.bekci, yer = (q) => ({ x: q.x, y: q.y - .5 }); $('.hud').insertAdjacentHTML('beforeend', '<div id="metin"></div><div id="ipucu"></div><div id="say"></div>'); this.me = new Platformcu(B, o.ayar); this.me.olay = (a, v) => this.olay(a, v); this.kisi = new Kisi(rd, o.kisi, { world: B, stil: o.stil, tohum: o.tohum ?? 1, boy: o.boy || 1 }); this.taki = new Takilar(this.kisi, o.takilar, o);
-    this.sandik = this.X('C').map((q) => new Sandik(B, q.x, q.y - .5)); const kap = {}; for (const q of this.X('H')) (kap[q.c] ||= []).push(q.r); this.kapilar = Object.entries(kap).map(([c, r]) => { const y = B.h - 1 - Math.max(...r), h = Math.max(...r) - Math.min(...r) + 1, k = { x: +c + .5, x0: +c + .38, x1: +c + .62, y0: y, y1: y + h, alt: y, yuk: h, saydam: true, ac: 0, hedef: 0 }; B.engel.push(k); return k; }); this.kollar = this.X('L').map((q) => ({ ...yer(q), a: 0, hedef: 0, kapi: [...this.kapilar].sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0] }));
-    this.bekci = g ? this.X('G').map((q) => { const b = new Bekci(B, q.x, q.y - .5, g.ayar); b.kisi = new Kisi(rd, g.kisi, { world: B, stil: g.stil, tohum: g.tohum ?? 3, boy: g.boy || 1 }); b.taki = new Takilar(b.kisi, g.takilar, g); b.olay = (a) => this.bekciOlay(b, a); return b; }) : []; this.isikR = { ...ISIK, ...g?.renkler }; this.atesler = this.X('F').map((q) => ({ x: q.x, y: q.y + .3 })); this.damla = this.X('D').map((q) => ({ x: q.x, t: R() * 3 })); this.bastan(); this.cam.x = this.kontrol.x; addEventListener('keydown', (e) => e.code === 'KeyR' && s.state === 'play' && this.ol('geri')); T.kur?.(this);
+    const { T, B } = this,
+      rd = s.app.rd,
+      o = T.oyuncu,
+      g = T.bekci;
+    $('.hud').insertAdjacentHTML('beforeend', '<div id="metin"></div><div id="ipucu"></div><div id="say"></div>');
+    this.kisi = new Kisi(rd, o.kisi, { world: B, stil: o.stil, tohum: o.tohum ?? 1, boy: o.boy || 1 });
+    this.taki = new Takilar(this.kisi, o.takilar, o);
+    for (const b of this.bekci) {
+      b.kisi = new Kisi(rd, g.kisi, { world: B, stil: g.stil, tohum: g.tohum ?? 3, boy: g.boy || 1 });
+      b.taki = new Takilar(b.kisi, g.takilar, g);
+    }
+    this.isikR = { ...ISIK, ...g?.renkler };
+    this.damla = sizintilar(B);
+    this.cam.x = this.kontrol.x;
+    const dinle = (ad, fn) => this.durum.dinle(ad, fn);
+    dinle('don', () => this.gorunumuSifir());
+    dinle('olum', (n) => {
+      this.ses('olum', { v: 0.8 });
+      s.hurt();
+      s.fade(() => {});
+      if (n === 'bekci' && T.yakalandi) this.de(T.yakalandi, 2.4);
+      if (n === 'su') this.sicrat();
+    });
+    dinle('bitir', () => this.sonuc());
+    dinle('soz', ([ses, metin]) => {
+      this.de(metin, 6.5);
+      if (ses) s.snd.konus?.(ses);
+    });
+    dinle('yer', (metin) => this.de(metin, 3));
+    dinle('hatira', () => this.ses('hatira'));
+    dinle('kontrol', () => this.ses('kontrol', { v: 0.4 }));
+    dinle('dustu', (c) => {
+      this.ses('in', { x: c.x, v: 0.8 });
+      this.toz(c.x, c.y, 8);
+    });
+    dinle('kol', (kol) => {
+      this.kisi.yap('etkiles', { hiz: 1.9 });
+      this.ses('kol', { x: kol.x });
+      if (kol.kapi) this.kapiSes = { x: kol.kapi.x, an: this.zaman + 0.35 };
+    });
+    dinle('at', () => {
+      this.kisi.yap('firlat', { hiz: 2.4 });
+      this.ses('at', { x: this.me.x });
+      this.ses('yem', { x: this.me.x });
+    });
+    dinle('al', (a) => {
+      this.ses('al', { v: 0.7 });
+      for (let k = 0; k < 10; k++)
+        s.parts.emit([a.x, a.y, 0.2], [(R() - 0.5) * 2, R() * 2, R() - 0.5], 0.025, [3, 2.2, 0.7, 0.9], 0.8, 0);
+    });
+    this.gorunumuSifir();
+    addEventListener('keydown', (e) => {
+      if (!e.repeat && e.code === 'KeyR' && s.state === 'play') this.ol('geri');
+    });
+    T.kur?.(this);
   }
-  bastan() { const p = this.X('P')[0]; this.kontrol = { x: p.x, y: p.y - .5 }; this.gecilen = new Set(); this.alinan = { f: 0, m: 0, y: 0, olum: 0 }; this.fisil = new Set(); this.gorulen = new Set(); this.atesler.forEach((a) => (a.al = false)); this.sandik.forEach((c) => c.bas()); for (const k of this.kapilar) { k.hedef = k.ac = 0; k.y0 = k.alt; } for (const k of this.kollar) k.a = k.hedef = 0; this.zaman = 0; this.don(); }
-  don() { this.camDon = 1; this.taki.bas(); this.me.koy(this.kontrol.x, this.kontrol.y); this.bekci.forEach((b) => { b.bas(); b.taki.bas(); }); this.yem = []; this.olum = 0; this.suda = 0; }
-  ol(n) { if (this.olum) return; this.olum = 1.7; this.alinan.olum += n !== 'geri'; this.ses('olum', { v: .8 }); this.sh.hurt(); this.sh.fade(() => {}); if (n === 'bekci' && this.T.yakalandi) this.de(this.T.yakalandi, 2.4); this.T.olay?.('olum', n, this); }
+  kayitMenu(s) {
+    const anahtar = 'gametor:platform:' + this.T.kayit;
+    const dugme = document.createElement('button');
+    dugme.className = 'btn';
+    dugme.textContent = 'Devam et';
+    dugme.style.display = 'none';
+    $('#mb').prepend(dugme);
+    const goster = (v) => {
+      dugme.style.display = this.kayitUygun(v) ? '' : 'none';
+      dugme.onclick = () => {
+        this.devamIstegi = v;
+        s.snd.start();
+        s.play();
+      };
+    };
+    try {
+      goster(JSON.parse(localStorage.getItem(anahtar)));
+    } catch {
+      console.warn('İlerleme okunamadı');
+    }
+    this.durum.dinle('kontrol', () => {
+      if (!this.kayitUygun(this.sonKayit)) {
+        s.toast('İlerleme kaydı geçersiz');
+        return;
+      }
+      goster(this.sonKayit);
+      try {
+        localStorage.setItem(anahtar, JSON.stringify(this.sonKayit));
+      } catch {
+        s.toast('İlerleme bu cihazda saklanamadı');
+      }
+    });
+  }
+  gorunumuSifir() {
+    this.camDon = 1;
+    this.taki.bas();
+    for (const b of this.bekci) b.taki.bas();
+    this.kapiSes = null;
+    this.zn = 0;
+    this.halka = [];
+    this.yazi = this.not = 0;
+    $('#metin').classList.remove('on');
+    $('#ipucu').classList.remove('on');
+  }
+  sicrat() {
+    const { sh, me, B } = this;
+    this.ses('su', { v: 1 });
+    this.halka.push([me.x, 0.1, sh.app.time, 1.6], [me.x + 0.3, -0.3, sh.app.time + 0.15, 1]);
+    for (let k = 0; k < 26; k++)
+      sh.parts.emit(
+        [me.x, B.su + 0.05, 0.1],
+        [(R() - 0.5) * 3, 2 + R() * 4.5, (R() - 0.5) * 2.4],
+        0.035,
+        [0.5, 0.42, 0.34, 0.55],
+        0.9,
+        11,
+      );
+  }
   olay(o, g) {
-    const { me, B } = this, th = B.tahta(me.x, me.y - .3), duyur = (v) => this.bekci.forEach((b) => b.duy(me.x, me.y, v)); this.T.olay?.(o, g, this); if (o === 'adim') { this.ses(th ? 'tahta' : 'adim', { v: .55 * g, ara: .09 }); if (g > .6) duyur(th ? 6.2 : 4.4); } else if (o === 'zipla') { this.ses('zipla', { v: g }); this.toz(me.x, me.y, 3); } else if (o === 'in') { this.ses('in', { v: .3 + g * .7 }); this.toz(me.x, me.y, 3 + g * 7 | 0); if (g > .55) duyur(7); if (th && g > .4) this.ses('gicir', { v: .4, ara: 1.5 }); } else if (o === 'zincir' || o === 'tutun') this.ses('zincir', { v: .4, ara: .25 }); else if (o === 'it') this.ses('it', { v: .5, ara: .42 }); else if (o === 'yuvar') { this.ses('zipla', { v: .35 }); this.toz(me.x, me.y, 5); } }
-  bekciOlay(b, o) { this.T.olay?.('bekci:' + o, b, this); if (o === 'adim') this.ses('adim', { x: b.x, v: .8, hiz: .8 }); else if (o === 'suphe') this.ses('suphe', { x: b.x, ara: 1.5 }); else if (o === 'gordu') { this.ses('gordu', { ara: 1 }); this.cam.sarsinti(1); } else if (o === 'dal') this.ses('yem', { x: b.x }); else if (o === 'yakala' && !this.olum) this.ol('bekci'); }
-  yakin(q, dx, dy = 1.2) { return Math.abs(q.x - this.me.x) < dx && Math.abs(q.y - this.me.y) < dy; }
-  adim(dt, i) {
-    const { me, B, T, alinan: A, X = (k) => this.X(k) } = this, ayak = (q) => ({ x: q.x, y: q.y - .5 }), sh = this.sh; this.zaman += dt; if (this.olum) { this.olum -= dt; if (this.olum <= 0) this.don(); else if (this.olum > .9) me.adim({ x: 0, y: 0 }, dt); return; }
-    me.adim({ x: i.x, y: i.y, zip: i.zip, sessiz: i.sessiz, yuvar: i.yuvar }, dt); for (const c of this.sandik) { c.adim(dt); if (c.dustu) { this.ses('in', { x: c.x, v: .8 }); this.toz(c.x, c.y, 8); c.dustu = 0; } }
-    // gizlenme: sütunun arkasında, koşmadan
-    me.gizli = this.X('I').some((q) => this.yakin(ayak(q), .42, .6)) && Math.abs(me.vx) < 2.2; me.kisik = me.comel || me.sessiz; for (const b of this.bekci) b.adim(me, this.yem, dt);
-    // kol ve kapı
-    const kul = i.kul > .5 && !this.kulO, at = i.at > .5 && !this.atO; this.kulO = i.kul > .5; this.atO = i.at > .5; const kol = this.kollar.find((k) => this.yakin(k, 1.2, 1)); if (kul && kol) { kol.hedef = 1 - kol.hedef; this.kisi.yap('etkiles', { hiz: 1.9 }); this.ses('kol', { x: kol.x }); if (kol.kapi) { kol.kapi.hedef = kol.hedef; setTimeout(() => this.ses('kapi', { x: kol.kapi.x, v: 1 }), 350); if (kol.hedef && T.sozler?.kapi) this.soz('kapi', T.sozler.kapi); } T.olay?.('kol', kol, this); }
-    for (const k of this.kollar) k.a = lerp(k.a, k.hedef, ye(dt, 7)); for (const k of this.kapilar) { k.ac = k.hedef > k.ac ? Math.min(1, k.ac + dt * .55) : Math.max(0, k.ac - dt * .9); k.y0 = k.alt + k.ac * k.yuk * .72; }
-    // yem ışığı: atılır, seker, havada asılı kalır
-    if (at && A.f > 0 && !this.yem.length) { A.f--; this.yem.push({ x: me.x + me.yon * .4, y: me.y + 1, vx: me.yon * 7.5 + me.vx * .4, vy: 5, t: 0 }); this.kisi.yap('firlat', { hiz: 2.4 }); this.ses('at', { x: me.x }); this.ses('yem', { x: me.x }); }
-    for (const y of this.yem) { y.t += dt; if (y.t < 1.6) { y.vy -= 11 * dt; const nx = y.x + y.vx * dt, ny = y.y + y.vy * dt; if (B.kati(nx, y.y)) y.vx *= -.3; else y.x = nx; if (ny < B.zemin(y.x, y.y) + .9 && y.vy < 0) y.vy *= -.2; else y.y = ny; y.vx *= 1 - dt * 1.6; } else y.y += Math.sin(y.t * 2) * dt * .12; } this.yem = this.yem.filter((y) => y.t < 7.5);
-    for (const a of this.atesler) if (!a.al && Math.hypot(a.x - me.x, a.y - me.y - .5) < .9) { a.al = true; A.f++; A.y++; this.ses('al', { v: .7 }); for (let k = 0; k < 10; k++) sh.parts.emit([a.x, a.y, .2], [(R() - .5) * 2, R() * 2, R() - .5], .025, [3, 2.2, .7, .9], .8, 0); }
-    // sözler, hatıralar, yer adları, kontrol noktaları
-    for (const k of '123456789') for (const q of this.X(k)) if (T.sozler?.[k] && this.yakin(ayak(q), .9, 1.6)) this.soz(k, T.sozler[k]); this.X('M').forEach((q, n) => { const h = T.hatiralar?.[n]; if (h && !this.fisil.has('M' + n) && Math.hypot(q.x - me.x, q.y - me.y - .5) < 1) { A.m++; this.ses('hatira'); this.soz('M' + n, h); } });
-    for (const q of this.X('K')) if (!this.gecilen.has(q) && this.yakin(ayak(q), .8)) { this.gecilen.add(q); this.kontrol = ayak(q); this.ses('kontrol', { v: .4 }); } this.X('p').forEach((q, n) => { if (n && T.yerler?.[n] && !this.gorulen.has(n) && Math.abs(q.x - me.x) < 1.2) { this.gorulen.add(n); this.de(T.yerler[n], 3); } });
-    // ipuçları ilk gerektiği anda, kendiliğinden
-    if (this.zaman > 1.5 && this.not < -1) { const b = this.bekci.some((b) => Math.abs(b.x - me.x) < 13); if (!this.gorulen.has('yuru')) this.ipucu('yuru'); else if (B.zincirler.some((z) => Math.abs(z.x - me.x) < 2.6 && me.y > z.alt - 3 && me.y < z.ust)) this.ipucu('zincir'); else if (this.sandik.some((c) => this.yakin(c, 3))) this.ipucu('sandik'); else if (this.kollar.some((k) => this.yakin(k, 2))) this.ipucu('kol'); else if (b) this.ipucu(!this.gorulen.has('bekci') ? 'bekci' : A.f ? 'yem' : 'bekci'); else if (this.gecilen.size > 1 && Math.abs(me.vx) > 3) this.ipucu('yuvar'); }
-    if (B.suVar && me.y < B.su + .12 && !this.suda) { this.suda = 1; this.ses('su', { v: 1 }); this.halka.push([me.x, .1, sh.app.time, 1.6], [me.x + .3, -.3, sh.app.time + .15, 1]); for (let k = 0; k < 26; k++) sh.parts.emit([me.x, B.su + .05, .1], [(R() - .5) * 3, 2 + R() * 4.5, (R() - .5) * 2.4], .035, [.5, .42, .34, .55], .9, 11); this.ol('su'); } else if (me.y < -3) this.ol('dus');
-    T.adim?.(this, dt, i); const e = this.X('E')[0]; if (e && me.x > e.x - .4 && Math.abs(me.y - e.y + .5) < 1) this.bitir();
+    super.olay(o, g);
+    const { me, B } = this,
+      th = B.tahta(me.x, me.y - 0.3);
+    if (o === 'adim') {
+      this.ses(th ? 'tahta' : 'adim', { v: 0.55 * g, ara: 0.09 });
+    } else if (o === 'zipla') {
+      this.ses('zipla', { v: g });
+      this.toz(me.x, me.y, 3);
+    } else if (o === 'in') {
+      this.ses('in', { v: 0.3 + g * 0.7 });
+      this.toz(me.x, me.y, (3 + g * 7) | 0);
+      if (th && g > 0.4) this.ses('gicir', { v: 0.4, ara: 1.5 });
+    } else if (o === 'zincir' || o === 'tutun') this.ses('zincir', { v: 0.4, ara: 0.25 });
+    else if (o === 'it') this.ses('it', { v: 0.5, ara: 0.42 });
+    else if (o === 'yuvar') {
+      this.ses('zipla', { v: 0.35 });
+      this.toz(me.x, me.y, 5);
+    }
   }
-  bitir() { const { ad, alinan: A } = this, r = [[ad.sure, time(this.zaman)]]; if (this.atesler.length) r.push([ad.yem, `${A.y} / ${this.atesler.length}`]); if (this.T.hatiralar) r.push([ad.hatira, `${A.m} / ${this.X('M').length}`]); r.push([ad.yakalanma, A.olum]); this.sh.end({ title: ad.son, stars: A.olum === 0 ? 3 : A.olum < 4 ? 2 : 1, rows: r }); }
-  hud(dt) { this.yazi -= dt; if (this.yazi < 0) $('#metin').classList.remove('on'); this.not -= dt; if (this.not < 0) $('#ipucu').classList.remove('on'); const s = '✦ '.repeat(this.alinan.f); if ($('#say').textContent !== s) $('#say').textContent = s; $('#b_at')?.classList.toggle('gizli', !this.alinan.f); $('#b_kul')?.classList.toggle('gizli', !this.T.kullan && !this.kollar.some((k) => this.yakin(k, 1.4, 1))); }
+  bekciOlay(b, o) {
+    super.bekciOlay(b, o);
+    if (o === 'adim') this.ses('adim', { x: b.x, v: 0.8, hiz: 0.8 });
+    else if (o === 'suphe') this.ses('suphe', { x: b.x, ara: 1.5 });
+    else if (o === 'gordu') {
+      this.ses('gordu', { ara: 1 });
+      this.cam.sarsinti(1);
+    } else if (o === 'dal') this.ses('yem', { x: b.x });
+  }
+  adim(dt, i) {
+    super.adim(dt, i);
+    if (this.olum || this.bitti) return;
+    if (this.kapiSes && this.zaman >= this.kapiSes.an) {
+      this.ses('kapi', { x: this.kapiSes.x, v: 1 });
+      this.kapiSes = null;
+    }
+    const { me, B, alinan: A } = this;
+    if (this.zaman > 1.5 && this.not < -1) {
+      const b = this.bekci.some((b) => Math.abs(b.x - me.x) < 13);
+      if (!this.gorulen.has('yuru')) this.ipucu('yuru');
+      else if (B.zincirler.some((z) => Math.abs(z.x - me.x) < 2.6 && me.y > z.alt - 3 && me.y < z.ust))
+        this.ipucu('zincir');
+      else if (this.sandik.some((c) => this.yakin(c, 3))) this.ipucu('sandik');
+      else if (this.kollar.some((k) => this.yakin(k, 2))) this.ipucu('kol');
+      else if (b) this.ipucu(!this.gorulen.has('bekci') ? 'bekci' : A.f ? 'yem' : 'bekci');
+      else if (this.gecilen.size > 1 && Math.abs(me.vx) > 3) this.ipucu('yuvar');
+    }
+  }
+  sonuc() {
+    const { ad, alinan: A } = this,
+      r = [[ad.sure, time(this.zaman)]];
+    if (this.atesler.length) r.push([ad.yem, `${A.y} / ${this.atesler.length}`]);
+    if (this.T.hatiralar) r.push([ad.hatira, `${A.m} / ${this.X('M').length}`]);
+    r.push([ad.yakalanma, A.olum]);
+    this.sh.end({ title: ad.son, stars: A.olum === 0 ? 3 : A.olum < 4 ? 2 : 1, rows: r });
+  }
+  hud(dt) {
+    this.yazi -= dt;
+    if (this.yazi < 0) $('#metin').classList.remove('on');
+    this.not -= dt;
+    if (this.not < 0) $('#ipucu').classList.remove('on');
+    const s = '✦ '.repeat(this.alinan.f);
+    if ($('#say').textContent !== s) $('#say').textContent = s;
+    $('#b_at')?.classList.toggle('gizli', !this.alinan.f);
+    $('#b_kul')?.classList.toggle('gizli', !this.T.kullan && !this.kollar.some((k) => this.yakin(k, 1.4, 1)));
+  }
   sahne(dt) {
     const { sh, me, B, T, cam, mdl } = this; this.sure += dt; const kh = Math.min(1.5, dt * 60) /* sürekli yenilenen parçacıklar her kare hızında aynı parlaklıkta */, t = this.sure, an = sh.app.time, menu = sh.state === 'menu' || sh.state === 'load', S = { dyn: [], isiklar: [], kisiler: [], seritler: [] };
     if (menu && this.menuIlk) { const m = T.menu || [this.kontrol.x + 5, this.kontrol.y]; me.koy(...m); } const P = sh.app.pose(me.prev, me.p, me.q), p = [P.p[0], P.p[1], (this.zn = lerp(this.zn, me.hal === 'zincir' ? .2 : 0, ye(dt, 12)))];
-    cam.yakin = menu ? 1 : sh.save.kadraj ?? 1; const asp = innerWidth / innerHeight, kd = menu ? cam.kare(dt, { x: me.x - .4 + Math.sin(t * .11) * 1.6, y: me.y, asp, don: this.menuIlk, boy: cam.boy * .88 }) : cam.kare(dt, { x: p[0], y: p[1], vx: me.vx, vy: me.hal === 'yer' ? me.vy : 0, yon: me.yon, on: me.on || me.hal !== 'yer', asp, tehlike: this.bekci.filter((b) => b.hal !== 'dal'), don: this.camDon > 0 }); this.camDon = 0; this.menuIlk = 0; const cx = cam.x;
+    cam.yakin = menu ? 1 : sh.save.kadraj ?? 1; const asp = innerWidth / innerHeight, kd = menu ? cam.kare(dt, { x: me.x - .4 + Math.sin(t * .11) * 1.6, y: me.y, asp, don: this.menuIlk, boy: cam.boy * .88 }) : cam.kare(dt, { x: p[0], y: p[1], vx: me.vx, vy: me.hal === 'yer' ? me.vy : 0, yon: me.yon, on: me.on || me.hal !== 'yer', asp, gecis: !!sh.save.gecitKamera && me.hal === 'yer' && !me.yz && !this.olum, tehlike: this.bekci.filter((b) => b.hal !== 'dal'), don: this.camDon > 0 }); this.camDon = 0; this.menuIlk = 0; const cx = kd.target[0];
     // oyuncu: hareketi, takıları ve taşıdığı ışık
-    this.kisi.platform(dt, me, p); if (!this.suda || p[1] > B.su - 1.4) { const L = S.seritler.length; this.taki.ciz(S, dt, { p, q: P.q, v: me.v, yon: me.yon, yol: me.yol, mesgul: this.kisi.tam || this.kisi.i.kat[1].length || this.olum, guc: (this.olum ? clamp(this.olum - .5, 0, 1) : 1) * (me.gizli ? .55 : 1) * (me.comel ? .75 : 1) }); if (this.suda) S.seritler.length = L; }
+    this.kisi.platform(dt, me, p); if (!this.suda || p[1] > B.su - 1.4) { const L = S.seritler.length; this.taki.ciz(S, dt, { ruzgar: this.cevre.esinti(p,this.zaman), p, q: P.q, v: me.v, yon: me.yon, yol: me.yol, mesgul: this.kisi.tam || this.kisi.i.kat[1].length || this.olum, guc: (this.olum ? clamp(this.olum - .5, 0, 1) : 1) * (me.gizli ? .10 : 1) * (me.comel ? .75 : 1) }); if (this.suda) S.seritler.length = L; }
     for (const b of this.bekci) { if (Math.abs(b.x - cx) > 34) continue; const q = sh.app.pose(b.prev, b.p, M.qyaw(b.yawS)), kv = b.hal === 'kovala', dal = b.hal === 'dal', r = this.isikR; b.kisi.guncelle(dt, { p: q.p, v: b.v, yaw: b.yawS, nisan: false }); b.taki.ciz(S, dt, { p: q.p, q: q.q, v: b.v, yon: b.yon, yol: b.yol, egim: b.egim, uzat: kv ? 1 : 0, sahip: b, guc: dal ? .35 : 1, sol: kv ? [-.12, 1.22, -.55] : dal ? [-.10, 1.30, -.42] : null, renk: dal || b.ayilT > 0 ? r.dal : b.suphe > .25 || kv ? r.suphe : r.sakin }); }
     for (const c of this.sandik) S.dyn.push({ id: mdl.sandik, mat: M.trs([c.x, c.y, -.05], M.qyaw(c.yaw)), golge: 'perde' }); for (const k of this.kapilar) S.dyn.push({ id: mdl.kapi, mat: M.trs([k.x, k.y0, -.15], [0, 0, 0, 1]) }); for (const k of this.kollar) S.dyn.push({ id: mdl.kaide, mat: M.trs([k.x, k.y, -.55], [0, 0, 0, 1]) }, { id: mdl.kol, mat: M.trs([k.x, k.y + .34, -.36], M.qaxis([0, 0, 1], lerp(.75, -.75, k.a))) });
+    // Uzak kadrajda kullanılabilir nesneleri çevreden ayır. Hareketli ışık bütçesini koru.
+    if(T.vurgu) {
+      const {renk=[1,.66,.32],guc=1}=T.vurgu;
+      for(const c of [...this.sandik,...this.kollar]) {
+        if(Math.abs(c.x-cx)>38) continue;
+        S.isiklar.push({p:[c.x-.38,c.y+1.85,.65], renk, guc, r:3, boy:.42, hava:0, oncelik:.6});
+      }
+      if(dt&&me.gizli){
+        // Sütun arkasındaki kavanozun konumunu önde tek bir sıcak parıltıyla göster.
+        sh.parts.emit([me.siper.x,p[1]+.64,1.8],[0,0,0],.17,[.94,.44,.12,.55*kh],.042,0);
+        sh.parts.emit([me.siper.x,p[1]+.64,1.81],[0,0,0],.036,[4,2.6,1,.95*kh],.042,0);
+      }
+    }
     // yem ışıkları
-    const bocek = (x, y, u, g) => { for (let k = 0; k < 5; k++) { const a = u * (1.3 + k * .27) + k * 2.1; sh.parts.emit([x + Math.cos(a) * .24, y + Math.sin(a * 1.31) * .20, Math.sin(a) * .22], [0, 0, 0], .028 + .010 * Math.sin(u * 6 + k), [5 * g, 3.4 * g, 1 * g, kh], .034, 0); } }; this.atesler.forEach((a, n) => { if (a.al || Math.abs(a.x - cx) > 22) return; if (dt) bocek(a.x, a.y, t + n, 1); S.isiklar.push({ p: [a.x, a.y, .3], renk: [1, .72, .25], guc: 1.4, r: 4.5, boy: .1, titre: .3 }); }); for (const y of this.yem) { if (dt) bocek(y.x, y.y, t * 1.6, 1.4); S.isiklar.push({ p: [y.x, y.y, .3], renk: [1, .72, .25], guc: 5 * Math.min(1, 7.5 - y.t), r: 8, boy: .08, titre: .2, golge: true, oncelik: 3, ad: 'yem' }); }
+    const bocek = (x, y, u, g) => { for (let k = 0; k < 5; k++) { const a = u * (1.3 + k * .27) + k * 2.1; sh.parts.emit([x + Math.cos(a) * .24, y + Math.sin(a * 1.31) * .20, Math.sin(a) * .22], [0, 0, 0], .028 + .010 * Math.sin(u * 6 + k), [5 * g, 3.4 * g, 1 * g, kh], .034, 0); } }; this.atesler.forEach((a, n) => { if (a.al || Math.abs(a.x - cx) > 38) return; if (dt) bocek(a.x, a.y, t + n, 1); S.isiklar.push({ p: [a.x, a.y, .3], renk: [1, .72, .25], guc: 1.4, r: 4.5, boy: .1, titre: .3 }); }); for (const y of this.yem) { if (dt) bocek(y.x, y.y, t * 1.6, 1.4); S.isiklar.push({ p: [y.x, y.y, .3], renk: [1, .72, .25], guc: 5 * Math.min(1, 7.5 - y.t), r: 8, boy: .08, titre: .2, golge: true, oncelik: 3, ad: 'yem', anahtar: y }); }
     // damlalar, sudaki halkalar, havada toz
-    for (const d of this.damla) { d.t -= dt; if (d.t < 0) { d.t = 1.6 + R() * 3; d.y = B.h - 5; d.v = 0; } if (d.y === undefined) continue; d.v += 14 * dt; d.y -= d.v * dt; if (d.y < B.su) { d.y = undefined; this.halka.push([d.x, -.6, an, .8]); this.ses('damla', { x: d.x, v: .7 }); } else if (dt) sh.parts.emit([d.x, d.y, -.6], [0, 0, 0], .016, [.9, .75, .6, .8], .03, 0); } if (B.suVar && R() < dt * 1.4) this.halka.push([cx + (R() - .5) * 26, -2 - R() * 12, an, .5]); this.halka = this.halka.filter((h) => an - h[2] < 3.5);
+    for (const d of this.damla) {
+      const gorunur = Math.abs(d.x - cx) < 26;
+      damlaAdim(d, dt, B.engel, (y, su) => {
+        if (!gorunur) return;
+        if (su) this.halka.push([d.x, d.z, an, .76]);
+        const uzak = Math.hypot(d.x - me.x, y - me.y);
+        if (!menu && uzak < 9) this.ses('damla', { x: d.x, v: (su ? .58 : .28)*(1-uzak/9), ara: .14 });
+        sh.parts.burst([d.x, y + .025, d.z], su ? 6 : 3, su ? 1.05 : .7, .032,
+          [.49,.63,.68,.89], su ? .22 : .14, 9.81);
+      });
+      if (!gorunur || d.t < -.42) continue;
+      const v = Math.max(0,d.t)*9.81, boy = .032 + v*.008;
+      const y = d.y ?? d.ust - .035;
+      sh.parts.iz([d.x, y+v*.008, d.z], .034, boy, [.61,.74,.78,.76*clamp(1+d.t/.42,0,1)]);
+    }
+    this.halka = this.halka.filter(h => an - h[2] < 3.5);
     // Sâye gibi siluet kahramanın arkasındaki sıcak hale ve kameraya yakın iri, bulanık toz
     if (dt && (T.oyuncu.hale ?? T.oyuncu.siluet) && !this.suda) sh.parts.emit([p[0] + me.yon * .12, p[1] + .75, -.45], [0, 0, 0], .92, [.34, .145, .038, .55 * kh * (me.gizli ? .4 : 1)], .034, 0); if (dt && R() < dt * 2.2) sh.parts.emit([cx + (R() - .5) * 26, cam.y + (R() - .5) * 13, 6 + R() * 5], [(R() - .5) * .3, .06, 0], .05 + R() * .07, [.42, .20, .09, .14], 6, 0);
     if (dt && R() < dt * 16) sh.parts.emit([cx + (R() - .5) * 28, cam.y + (R() - .5) * 15, 1.5 - R() * 4], [(R() - .5) * .16, .05, 0], .010, [.8, .5, .28, .5], 5, 0); sh.snd.kulak = [cx, cam.y, 0]; const bl = S.kisiler.flatMap((k) => k.gol || []); for (const c of this.sandik) if (Math.abs(c.x - cx) < 16) bl.push([c.x, c.y + .3, 0, .5]);
-    Object.assign(S, { ...kd, ...window.__kam, heroP: p, heroBox: [0, 0], halkalar: this.halka, blobs: bl, exposure: 1, warm: .5, sat: 1.42, huzme: .045, focus: cam.d, sis: { bas: cam.d + 1.4 }, dofK: 0, far: [999, 0], motes: 0, rain: 0, wind: 0, poz: null, ...T.gorunum }); T.sahne?.(S, dt, this); return S;
+    Object.assign(S, { ...kd, ...window.__kam, heroP: p, heroBox: [0, 0], sisRuzgar: this.cevre.ruzgar[0], halkalar: this.halka, blobs: bl, exposure: 1, warm: .5, sat: 1.42, huzme: .045, focus: cam.d, sis: { bas: cam.d + 1.4 }, dofK: 0, far: [999, 0], motes: 0, rain: 0, wind: 0, poz: null, ...T.gorunum }); T.sahne?.(S, dt, this); return S;
   }
 }
 export const platformOyunu = (tarif) => new PlatformOyunu(tarif).ac();

@@ -1,2 +1,2 @@
 precision highp float; in vec2 vUV; out vec4 o; uniform sampler2D tH, tC; uniform vec4 uP; uniform vec2 uK; // derinliğe saygılı bulanıklaştırma/büyütme
-void main(){ float d = textureLod(tC,vUV,0.).a; vec3 s = vec3(0.); float w = 0.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 q = vUV+vec2(i,j)*uP.xy; float k = (2.-abs(float(i)))*(2.-abs(float(j)))/(1.+abs(textureLod(tC,q,0.).a-d)*uK.x); s += textureLod(tH,q,0.).rgb*k; w += k; } o = vec4(s/w,0.); }
+void main(){ float d = textureLod(tC,vUV,0.).a; vec4 s = vec4(0.); float w = 0.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 q = vUV+vec2(i,j)*uP.xy; float k = (2.-abs(float(i)))*(2.-abs(float(j)))/(1.+abs(textureLod(tC,q,0.).a-d)*uK.x); s += textureLod(tH,q,0.)*k; w += k; } o = s/w; }
