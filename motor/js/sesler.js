@@ -1,0 +1,16 @@
+// Ses dosyalarıyla çalan ses: public/ses içindekiler. Shell({ audio: sesPaketi({ yol: 'ses/', ad: ['adim_1.wav', ...], ortam: 'sarnic.ogg', yanki: 2.4 }) })
+//   snd.cal('adim', { v: .5, x: 12, hiz: 1 }) — 'adim' yazılınca adim_1, adim_2... arasından rastgele seçer; x verilirse dinleyiciye (snd.kulak) göre uzaklık ve yön
+//   snd.konus('anlatim/abc.mp3') tek kanal konuşma (yenisi eskisini susturur, ortamı kısar); snd.muzik('tema.mp3', v)
+import { Audio } from './audio.js';
+export const sesPaketi = ({ yol = 'ses/', ad = [], ortam, ortamV = .5, yanki = 0, menzil = 22 } = {}) => class extends Audio {
+  constructor() { super(); this.kulak = [0, 0, 0]; this.B = {}; this.son = {}; }
+  async al(f) { return (this.B[f] ||= fetch(yol + f).then((r) => { if (!r.ok) throw new Error('Ses yok: ' + f); return r.arrayBuffer(); }).then((b) => this.c.decodeAudioData(b)).catch((e) => { console.warn(e.message); return null; })); }
+  build(c, g) {
+    this.kuru = c.createGain(); this.kuru.connect(g); this.efekt = c.createGain(); this.efekt.connect(this.kuru); if (yanki) { const n = c.sampleRate * yanki, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let s = 0; for (let i = 0; i < n; i++) { s += (Math.random() * 2 - 1 - s) * (.55 - .45 * i / n); d[i] = s * (1 - i / n) ** 2.6; } } const v = c.createConvolver(); v.buffer = b; const w = c.createGain(); w.gain.value = .75; this.efekt.connect(v).connect(w).connect(g); }
+    this.ort = c.createGain(); this.ort.gain.value = ortamV; this.ort.connect(g); if (ortam) this.al(ortam).then((b) => b && this.dongu(b, this.ort)); this.grup = {}; for (const f of ad) { const k = f.replace(/\.\w+$/, '').replace(/_\d+$/, ''); (this.grup[k] ||= []).push(f); this.al(f); }
+  }
+  dongu(b, hedef) { const s = this.c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(hedef); s.start(); return s; }
+  async cal(k, { v = 1, x, hiz = 1, ara = 0 } = {}) { if (!this.c) return; const L = this.grup[k], t = this.c.currentTime; if (!L || t - (this.son[k] ?? -9) < ara) return; this.son[k] = t; let i = (Math.random() * L.length) | 0; if (L.length > 1 && i === this.son_i) i = (i + 1) % L.length; this.son_i = i; let pan = 0; if (x !== undefined) { const d = x - this.kulak[0]; v *= Math.max(0, 1 - Math.abs(d) / menzil) ** 1.6; pan = Math.max(-1, Math.min(1, d / 9)); } if (v < .01) return; const b = await this.al(L[i]); if (!b) return; const s = this.c.createBufferSource(), a = this.c.createGain(), p = this.c.createStereoPanner(); s.buffer = b; s.playbackRate.value = hiz * (.96 + Math.random() * .08); a.gain.value = v; p.pan.value = pan; s.connect(a).connect(p).connect(this.efekt); s.start(); return s; }
+  async konus(f, v = 1.25) { if (!this.c) return; this.sus(); const no = (this.kn = (this.kn || 0) + 1), b = await this.al(f); if (!b || no !== this.kn) return; const s = this.c.createBufferSource(), a = this.c.createGain(); s.buffer = b; a.gain.value = v; s.connect(a).connect(this.efekt); s.start(); this.ks = s; this.ort.gain.setTargetAtTime(ortamV * .4, this.c.currentTime, .3); s.onended = () => { if (this.ks === s) { this.ks = null; this.ort.gain.setTargetAtTime(ortamV, this.c.currentTime, .8); } }; return b.duration; }
+  sus() { try { this.ks?.stop(); } catch { /* bitmiş */ } this.ks = null; this.kn = (this.kn || 0) + 1; }
+};

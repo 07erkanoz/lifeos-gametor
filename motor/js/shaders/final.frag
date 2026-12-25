@@ -1,7 +1,13 @@
 precision highp float; in vec2 vUV; out vec4 o; uniform sampler2D tC, tD, tB; uniform vec2 uPx; uniform vec4 uG; // pozlama, zaman, vinyet, doygunluk
-uniform vec4 uL; // sıcaklık, damla
+uniform sampler2D tE; uniform float uPoz; uniform vec4 uL; // sıcaklık, damla
 #include "coc.glsl"
 vec3 aces(vec3 c){ return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.); }
+#ifdef AGX
+// film eğrisi (AgX, Troy Sobotka; yaklaşık polinom Benjamin Wrensch, MIT): parlak yer beyaza yumuşak gider, gölge kapanmaz
+vec3 agx(vec3 v){ v = mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104)*v; v = clamp(log2(max(v,1e-10)),-12.47393,4.026069); v = (v+12.47393)/16.5; vec3 x2 = v*v, x4 = x2*x2; v = 15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
+  float l = dot(v,vec3(.2126,.7152,.0722)); v = pow(max(v,0.),vec3(1.1)); v = mix(vec3(l=dot(v,vec3(.2126,.7152,.0722))),v,max(1.2,uG.w)); v = mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116)*v; return clamp(v,0.,1.); }
+uniform sampler2D tAO;
+#endif
 vec3 T(vec2 u){ return texture(tC,u).rgb; }
 void main(){ vec2 uv = vUV;
 #ifdef FXAA
@@ -15,7 +21,15 @@ void main(){ vec2 uv = vUV;
 #ifdef DOF
   vec4 d4 = texture(tD,uv); float k = max(abs(coc(m.a))*.5,d4.a); col = mix(col,d4.rgb,smoothstep(.35,1.3,k));
 #endif
-  col += texture(tB,uv).rgb*.085; col *= uG.x; col *= mix(vec3(1.),vec3(1.06,1.,.90),uL.x);
-  vec2 q = uv-.5; col *= 1.-dot(q,q)*uG.z; col = aces(col); float l = dot(col,vec3(.3,.59,.11)); col = mix(vec3(l),col,uG.w);
-  col = pow(col,vec3(1./2.2)); col = mix(col,col*col*(3.-2.*col),.12);
-  float n = fract(sin(dot(gl_FragCoord.xy+uG.y*61.,vec2(12.9898,78.233)))*43758.5453); col += (n-.5)*.018; o = vec4(col,1.); }
+#ifdef AGX
+  { float a = 0., w = 0.; for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec4 s = texture(tAO,uv+(vec2(i,j)*2.-1.)*uPx*2.); a += s.r; w += 1.; } a /= w; col *= mix(vec3(1.),vec3(a),.85); }
+#endif
+  col += texture(tB,uv).rgb*.085; col *= uG.x*(uPoz>.5 ? texelFetch(tE,ivec2(0),0).r : 1.); col *= mix(vec3(1.),vec3(1.06,1.,.90),uL.x);
+  vec2 q = uv-.5; col *= 1.-dot(q,q)*uG.z; 
+#ifdef AGX
+  col = agx(col*1.42);
+#else
+  col = aces(col); float l = dot(col,vec3(.3,.59,.11)); col = mix(vec3(l),col,uG.w); col = pow(col,vec3(1./2.2)); col = mix(col,col*col*(3.-2.*col),.12);
+#endif
+
+  float n = fract(sin(dot(gl_FragCoord.xy+uG.y*61.,vec2(12.9898,78.233)))*43758.5453); col += (n-.5)*.008; o = vec4(col,1.); }

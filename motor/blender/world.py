@@ -146,10 +146,30 @@ class World:
         for q in s.pads: free *= ss(2.6, 4.2, np.hypot(X - q['x'], Y - q['y']))
         d1, _, r1 = cells(X / 2.3 + fbm(X / 3, Y / 3, 2, 5) * .5, Y / 2.3, sd + 20); d3, _, r3 = cells(X / .95, Y / .95 + fbm(X / 2, Y / 2, 2, 8) * .4, sd + 21); dome = lambda d, r: np.sqrt(np.clip(1 - (d / .72) ** 2, 0, 1)) * r
         lit = ss(.50, .64, fbm(X / 9, Y / 9, 4, sd + 33) + (.09 if c['tone'] == 'autumn' else 0)); lit = np.maximum(lit, ss(3.5, 0., np.hypot(X - 999, Y))); s.cush = free * (1 - .75 * lit); H = H + c.get('yastik', 0 if ACIK else 1) * s.cush * (dome(d1, .25 + .75 * r1) * .72 + dome(d3, r3) * .24 - .1); s.H = H; s.free = free
+        H = s.H = s.oturt(H, X, Y, sd)
         # zemin ağırlıkları: R yosun, G toprak yol, B çakıl, A yaprak döküntüsü
         peb = np.maximum(ss(1.15, .1, e + (fbm(X, Y, 2, 77) - .5) * .8), 0); peb = np.maximum(peb, .55 * W * ss(.52, .66, fbm(X / 6, Y / 6, 3, sd + 90))); lit = np.maximum(lit * free, ss(2.6, .8, D_) * ss(.45, .62, fbm(X / 4, Y / 4, 3, sd + 91)) * .9)
         gy, gx = np.gradient(H, s.ax[1] - s.ax[0]); s.nz = 1 / np.sqrt(1 + gx ** 2 + gy ** 2); s.nx, s.ny = -gx * s.nz, -gy * s.nz; lit = np.maximum(lit, .8 * flat)
+        lit = np.maximum(lit, ss(.25, .7, s.yigin) * .85)
         w3 = peb; w2 = W * (1 - w3); w4 = lit * (1 - w3 - w2).clip(0); w1 = (1 - w2 - w3 - w4).clip(0); s.splat = np.stack([w1, w2, w3, w4], -1).astype(np.float32); s.scatter()
+    def oturt(s, H, X, Y, sd):
+        """yapılar zemine oturur: altı düzlenir, dibinde rüzgârın yığdığı birikinti olur. AYAR['birikinti'] = (yükseklik, genişlik) ya da None"""
+        bi = _A.get('birikinti', (.13, .75) if ACIK else None); z0 = s.pads[0]['z'] if s.pads else 0.; A = [q for q in s.c['props'] if len(q) > 5]; s.yigin = np.zeros_like(H)
+        if not A: return H
+        bil = {}; dz = np.full(H.shape, 9.); yi = np.zeros_like(H); ort = np.zeros_like(H); ru = _A.get('ruzgar', (.8, .6))
+        for n, x, y, a, k, z in A:
+            if n not in bil: f = bul(f'assets/{n}.json'); bil[n] = json.load(open(f)) if os.path.exists(f) else {}
+            B = [b for b in bil[n].get('boxes', [])] + [(c[0], c[1], c[2], c[2]) for c in bil[n].get('cyl', [])]; ca, sa = math.cos(a), math.sin(a); u, v = ((X - x) * ca + (Y - y) * sa) / k, (-(X - x) * sa + (Y - y) * ca) / k
+            for b in B:
+                if len(b) > 5 and b[5] * k + z < .2: dz = np.minimum(dz, np.maximum(np.abs(u - b[0]) - b[2], np.abs(v - b[1]) - b[3]) * k); continue   # döşeme: birikinti yapmaz
+                if len(b) > 5 and b[4] * k + z > .4 and z < 1: continue   # kapı üstü gibi yerden kesik parça
+                qx, qy = np.abs(u - b[0]) - b[2], np.abs(v - b[1]) - b[3]; d = (np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0)) * k
+                if z > 1: ort = np.maximum(ort, ss(.3, -.3, d)); continue
+                dz = np.minimum(dz, d)
+                if bi and max(b[2], b[3]) * k > .25: yon = ((X - x) * ru[0] + (Y - y) * ru[1]) / (np.hypot(X - x, Y - y) + .5); w_ = bi[1] * (.55 + .9 * vnoise(X * .9, Y * .9, sd + 61)); yi = np.maximum(yi, np.exp(-(np.maximum(d, 0) / w_) ** 2) * (.55 - .45 * yon))
+        k = ss(6., 1.2, dz); H = H * (1 - k) + z0 * k
+        if bi: s.yigin = yi * (.35 + .9 * fbm(X * .8, Y * .8, 2, sd + 60)) * (1 - .8 * ort); H = H + bi[0] * s.yigin - .02 * ss(2., 0, dz) * (1 - s.yigin)
+        return H
     def samp(s, F, x, y):
         g = (s.N - 1) / s.S; u = np.clip((np.asarray(x) + s.S / 2) * g, 0, s.N - 1.001); v = np.clip((np.asarray(y) + s.S / 2) * g, 0, s.N - 1.001); i, j = u.astype(int), v.astype(int); a, b = u - i, v - j
         return (F[j, i] * (1 - a) + F[j, i + 1] * a) * (1 - b) + (F[j + 1, i] * (1 - a) + F[j + 1, i + 1] * a) * b
@@ -218,6 +238,7 @@ class World:
         for i in range(10, len(P), 46) if LAMBA else []:
             sd = 1 if (i // 46) % 2 else -1; x, y = P[i] + np.array([-T[i, 1], T[i, 0]]) * sd * (r['w'] + .75)
             if s.samp(s.wedge, x, y) > 1.2 and all(np.hypot(x - a, y - b) > c_ for a, b, c_ in clear): s.props.append(dict(id=LAMBA, x=float(x), y=float(y), z=float(s.h(np.array([x]), np.array([y]))[0]) - .1, yaw=float(R.rand() * 6), s=1.05))
+        for p in s.props: p['yer'] = round(float(s.h(p['x'], p['y'])), 3)
         import assets as _as, plants, yol; var = set(yol.varliklar(_as)) | set(plants.all_plants()); s.inst = {k: v for k, v in s.inst.items() if k in var}   # oyunun varlık listesinde olmayan türler atlanır
 if __name__ == '__main__':
     import types; sys_ = __import__('sys'); sys_.modules['bpy'] = types.SimpleNamespace(types=types.SimpleNamespace(NodeSocket=int)); sys_.modules['bmesh'] = types.SimpleNamespace(); sys_.modules['mathutils'] = types.SimpleNamespace(Vector=0, Matrix=0, Euler=0, Quaternion=0)

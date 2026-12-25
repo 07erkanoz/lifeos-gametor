@@ -1,6 +1,6 @@
 // WebGL2 bağlamı, gölgelendirici derleme, sayaçlar, doku kabı yükleyici
-import common from './shaders/common.glsl'; import light from './shaders/light.glsl'; import inst from './shaders/inst.glsl'; import coc from './shaders/coc.glsl';
-const INC = { 'inst.glsl': inst, 'coc.glsl': coc };
+import common from './shaders/common.glsl'; import light from './shaders/light.glsl'; import inst from './shaders/inst.glsl'; import coc from './shaders/coc.glsl'; import skin from './shaders/skin.glsl'; import sahne from './shaders/sahne.glsl'; import gurultu from './shaders/gurultu.glsl'; import atmosfer from './shaders/atmosfer.glsl';
+const INC = { 'inst.glsl': inst, 'coc.glsl': coc, 'skin.glsl': skin, 'gurultu.glsl': gurultu, 'atmosfer.glsl': atmosfer, 'sahne.glsl': sahne };
 export const stats = { calls: 0, tris: 0, texBytes: 0, bufBytes: 0, rtBytes: 0 };
 export let gl, ext = {};
 export function initGL(canvas) {
@@ -20,8 +20,8 @@ export class Program {
   finish() { // derleme paralel yürüsün diye sonuç ilk kullanımda sorgulanır
     if (!gl.getProgramParameter(this.p, gl.LINK_STATUS)) throw new Error(this.name + ': ' + (gl.getShaderInfoLog(this.v) || '') + (gl.getShaderInfoLog(this.f) || '') + gl.getProgramInfoLog(this.p));
     this.u = {}; const n = gl.getProgramParameter(this.p, gl.ACTIVE_UNIFORMS); let unit = 0; gl.useProgram(this.p); this.tex = {};
-    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(this.p, i), l = gl.getUniformLocation(this.p, a.name); if (!l) continue; this.u[a.name] = l; if ([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_CUBE, gl.SAMPLER_2D_SHADOW].includes(a.type)) { gl.uniform1i(l, unit); this.tex[a.name] = unit++; } }
-    const b = gl.getUniformBlockIndex(this.p, 'Frame'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(this.p, b, 0);
+    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(this.p, i), l = gl.getUniformLocation(this.p, a.name); if (!l) continue; this.u[a.name] = l; if ([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_CUBE, gl.SAMPLER_3D, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_2D_ARRAY_SHADOW].includes(a.type)) { gl.uniform1i(l, unit); this.tex[a.name] = unit++; } }
+    ['Frame', 'Gok', 'Sahne'].forEach((n, i) => { const b = gl.getUniformBlockIndex(this.p, n); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(this.p, b, i); });
   }
   use(tex = {}) { if (!this.u) this.finish(); gl.useProgram(this.p); for (const k in this.tex) { const t = tex[k]; if (t) { gl.activeTexture(gl.TEXTURE0 + this.tex[k]); gl.bindTexture(t.target, t.tex); } } return this.u; }
 }
@@ -36,7 +36,7 @@ export async function uploadTex({ h, buf, off }, { skip = 0, repeat = false, ani
     const F = FM[h.fmt](h.block, h.srgb), sz = (m) => [Math.max(1, h.w >> m), Math.max(1, h.h >> m)], [w0, h0] = sz(skip); if (arr) gl.texStorage3D(T, h.mips - skip, F, w0, h0, h.layers); else gl.texStorage2D(T, h.mips - skip, F, w0, h0);
     let o = off, i = 0; for (let m = 0; m < h.mips; m++) for (let l = 0; l < h.layers; l++, i++) { const s = h.sizes[i]; if (m >= skip) { const [w, hh] = sz(m), d = new Uint8Array(buf, o, s); if (arr) gl.compressedTexSubImage3D(T, m - skip, 0, 0, l, w, hh, 1, F, d); else gl.compressedTexSubImage2D(T, m - skip, 0, 0, w, hh, F, d); bytes += s; } o += s; } gl.texParameteri(T, gl.TEXTURE_MAX_LEVEL, h.mips - skip - 1);
   }
-  const W = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(T, gl.TEXTURE_WRAP_S, W); gl.texParameteri(T, gl.TEXTURE_WRAP_T, W); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (ext.aniso && aniso > 1) gl.texParameterf(T, ext.aniso.TEXTURE_MAX_ANISOTROPY_EXT, aniso);
+  const W = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(T, gl.TEXTURE_WRAP_S, W); gl.texParameteri(T, gl.TEXTURE_WRAP_T, W); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (ext.aniso && aniso > 1) gl.texParameterf(T, ext.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(aniso, gl.getParameter(ext.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   stats.texBytes += bytes; return { tex, target: T, bytes };
 }
 export function cubeProbe(buf, off, size = 128, nm = 6) {

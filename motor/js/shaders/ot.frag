@@ -1,0 +1,3 @@
+#include "gurultu.glsl"
+in vec3 vP; in vec3 vN; in vec2 vUV; in float vD; in float vAO; flat in float vT; layout(location=0) out vec4 o; uniform sampler2D tOt;
+void main(){ vec4 y = texture(tOt,vUV); if(y.a<kesim(vUV*1024.,vP,vD)) discard; vec3 n = normalize(vN), V = normalize(vP-uCam.xyz); float vis = dynShadow(vP+vec3(0.,.04,0.)), ao = clamp(vAO,0.,1.); vec3 a = y.rgb*mix(vec3(.55,.64,.44),vec3(.80,.72,.48),vT)*mix(1.,.75,uHava.y); vec3 c = shade(vP,a,n,.8,0.,ao,gokAmbY(n,vP),vis); c += a*vec3(1.,1.15,.4)*uSunCol.rgb*vis*(.10+.5*pow(max(dot(V,uSun.xyz),0.),4.))*ao; o = vec4(gokSis(c,vP),vD); }

@@ -87,3 +87,11 @@ export const BLUR: any;
 /** Matematik: M.add, sub, mul, mad(a, b, s) = a + b*s, dot, cross, norm, len, lerp, clamp, qaxis(eksen, açı), qyaw, qmul(a, b), qrot(q, v), trs(p, q, ölçek), inv */
 export const M: any;
 export const $: (css: string) => any; export function time(sec: number): string; export function minimap(cv: HTMLCanvasElement, map: any, o: any): void;
+
+/** Yazılı haritadan kapalı mekân: ağ, çarpışma, ışık gölgesi açılışta kurulur (AGENTS.md: Kapalı mekân) */ export class Bolum { constructor(satirlar: string[], o?: { tema?: any; su?: number; isiklar?: any[]; sis?: any; ortam?: any; orta?: number; kalin?: number }); w: number; h: number; isiklar: any[]; bul(isaret: string): { x: number; y: number }[]; kati(x: number, y: number): boolean; }
+/** Bolum için canlı ışıklı çizici; Shell({ cizici: SahneCizici }) */ export class SahneCizici { constructor(...a: any[]); }
+export class Platformcu { constructor(b: Bolum, o?: any); x: number; y: number; hal: 'yer' | 'zincir' | 'asili' | 'cik'; koy(x: number, y: number): void; adim(giris: any, dt: number): void; }
+export class Bekci { constructor(b: Bolum, x: number, y: number, o?: any); hal: string; bas(): void; } export class Sandik { constructor(b: Bolum, x: number, y: number, o?: { en?: number; boy?: number }); bas(): void; }
+/** Kumaş şerit: atkı, flama */ export class Serit { constructor(o?: { n?: number; boy?: number; en?: number; renk?: number[]; agir?: number; direnc?: number }); adim(dt: number, bag: Vec3, o?: any): this; }
+/** public/ses dosyalarıyla ses sınıfı */ export function sesPaketi(o: { yol?: string; ad?: string[]; ortam?: string; ortamV?: number; yanki?: number; menzil?: number }): any;
+/** Yandan bakış kamerası: boy = kadraj yüksekliği (m), en = en az genişlik, yakin = çarpan */ export class SahneKamera { constructor(o?: { boy?: number; en?: number; fov?: number; alt?: number; on?: number; yakin?: number; x0?: number; x1?: number; y0?: number }); x: number; y: number; d: number; yakin: number; sarsinti(v: number): void; kare(dt: number, h: { x: number; y: number; vx?: number; vy?: number; yon?: number; on?: boolean; asp?: number; tehlike?: { x: number; y: number }[]; don?: boolean; boy?: number }): { eye: Vec3; target: Vec3; fov: number; d: number }; }

@@ -12,3 +12,7 @@ __pycache__/
 *.log
 *.jks
 *.keystore
+**/blender/dokular/
+**/blender/gok/
+**/blender/modeller/service_pistol.glb
+**/blender/modeller/bolt_action_rifle_7_62.glb

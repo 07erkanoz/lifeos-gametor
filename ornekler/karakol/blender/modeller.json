@@ -1,0 +1,38 @@
+{
+  "wooden_crate_02": {
+    "dosya": "modeller/wooden_crate_02.glb",
+    "boy": 0.6,
+    "yon": 0,
+    "ucgen": 1200,
+    "doku": 512,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/wooden_crate_02"
+  },
+  "Barrel_01": {
+    "dosya": "modeller/Barrel_01.glb",
+    "boy": 0.9,
+    "yon": 0,
+    "ucgen": 1200,
+    "doku": 512,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/Barrel_01"
+  },
+  "ammo_box": {
+    "dosya": "modeller/ammo_box.glb",
+    "boy": 0.2,
+    "yon": 0,
+    "ucgen": 1200,
+    "doku": 512,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/ammo_box"
+  },
+  "old_military_crate": {
+    "dosya": "modeller/old_military_crate.glb",
+    "boy": 0.5,
+    "yon": 0,
+    "ucgen": 1200,
+    "doku": 512,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/old_military_crate"
+  }
+}

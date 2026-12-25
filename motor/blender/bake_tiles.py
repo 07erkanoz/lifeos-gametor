@@ -2,13 +2,21 @@
 (DiffCol/Normal/AO/Z/Alpha) dokuya indirgenir.   blender -b -P bake_tiles.py -- <moss|dirt|pebbles|litter|foliage|table> [threads]"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import *
+from lib import *; import yol
 from malzeme import *
 from doga import *
 arg = sys.argv[sys.argv.index('--') + 1:]; what = arg[0]; thr = int(arg[1]) if len(arg) > 1 else 0
 OUT = os.path.join(WORK, 'tiles'); os.makedirs(OUT, exist_ok=True); T = 4.0
 R = np.random.RandomState({'moss': 1, 'dirt': 2, 'pebbles': 3, 'litter': 4}.get(what, 9))
 
+if what.startswith('foto_'):   # taranmış gerçek zemin (gametor kaynak al): pişirmeden dört metrelik karoya çevrilir
+    ad = what[5:]; D = os.path.join(yol.PROJE, 'blender', 'dokular'); K = int(yol.OYUN.get('zeminBoy', 1024))
+    def oku(k, renkli):
+        f = f'{D}/{ad}_{k}.jpg'
+        if not os.path.exists(f): sys.exit(f'{f} yok: gametor kaynak al {ad}')
+        im = bpy.data.images.load(f); im.colorspace_settings.name = 'Non-Color'; im.scale(K, K); a = img_np(im)[..., :3].copy(); return np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4) if renkli else a
+    c, n, a = oku('renk', True), oku('normal', False), oku('arm', False); L = c.mean(-1); L = (L - np.percentile(L, 2)) / (np.percentile(L, 98) - np.percentile(L, 2) + 1e-6); h = np.clip(L * .5 + a[..., 0] * .5, 0, 1)
+    save_np(np.dstack([c, h]), os.path.join(OUT, what + '_albedo.png')); save_np(np.dstack([n[..., 0], n[..., 1], a[..., 1], a[..., 0]]), os.path.join(OUT, what + '_nra.png'), False); print('TILE', what, flush=True); sys.exit(0)
 def instancer(child, pos, yaw, tilt, scale, name='inst'):
     n = len(pos); a = np.arange(3) * 2 * math.pi / 3; base = np.stack([np.cos(a), np.sin(a), a * 0], 1); base /= math.sqrt(3 * math.sqrt(3) / 4)
     cy, sy = np.cos(yaw), np.sin(yaw); v = np.zeros((n, 3, 3)); bx = base[None, :, 0] * scale[:, None]; by = base[None, :, 1] * scale[:, None]

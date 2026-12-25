@@ -19,7 +19,7 @@ def studio(o):
     s.render.resolution_x = s.render.resolution_y = 384; s.render.film_transparent = True; s.cycles.samples = 24; s.view_settings.view_transform = 'AgX'
 
 for name in names:
-    t0 = time.time(); px, fn, tris, *ek = A.ASSETS[name]; scn = reset(16, thr); malzeme._m.clear(); M.all.clear()
+    t0 = time.time(); px, fn, tris, *ek = A.ASSETS[name]; px *= 2; scn = reset(16, thr); malzeme._m.clear(); M.all.clear()
     kh = Kit(True); fn(kh); hi = join(kh.obs, name + '_hi')
     if preview:
         studio(hi); scn.render.filepath = os.path.join(OUT, f'pv_{name}.png'); bpy.ops.render.render(write_still=True); print('PV', name, len(hi.data.polygons), round(time.time() - t0, 1), flush=True); continue
@@ -30,11 +30,14 @@ for name in names:
         m = low.modifiers.new('d', 'DECIMATE'); m.ratio = tris / nt; m.use_collapse_triangulate = True; select_only([low]); bpy.ops.object.modifier_apply(modifier='d')
     m = low.modifiers.new('t', 'TRIANGULATE'); m.keep_custom_normals = True; select_only([low]); bpy.ops.object.modifier_apply(modifier='t')
     # UV açma
-    while low.data.uv_layers: low.data.uv_layers.remove(low.data.uv_layers[0])
-    low.data.uv_layers.new(name='UV'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.006 if px >= 1024 else .012, area_weight=.3, scale_to_bounds=False)
-    bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004 if px >= 1024 else .01, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
-    ex = .05 if px >= 1024 else .035
+    koru = len(ek) > 1 and ek[1] == 'uv' and len(low.data.uv_layers)   # taranmış modelin kendi açılımı (az dikiş) kalır
+    while len(low.data.uv_layers) > (1 if koru else 0): low.data.uv_layers.remove(low.data.uv_layers[-1])
+    if not koru: low.data.uv_layers.new(name='UV')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    if koru: bpy.ops.uv.select_all(action='SELECT')
+    else: bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.006 if px >= 2048 else .012, area_weight=.3, scale_to_bounds=False)
+    bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004 if px >= 2048 else .01, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
+    ex = .05 if px >= 2048 else .035
     if ek: ex = ek[0]
     mg = px // 64
     hi.hide_render = False; low.hide_render = False; low.visible_camera = True
@@ -43,6 +46,8 @@ for name in names:
     all_modes('color'); alb = bake(low, [hi], px, 'EMIT', 12, mg, ex)
     all_modes('emit'); emi = bake(low, [hi], px, 'EMIT', 1, mg, ex)
     all_modes('orm'); orm = bake(low, [hi], px, 'EMIT', 32, mg, ex)
+    # iki kat pişir, küçült: derz ve cam kenarı tırtıklı kalmaz
+    kucult = lambda a: a.reshape(px // 2, 2, px // 2, 2, 4).mean((1, 3)); alb, emi, nrm, orm = map(kucult, (alb, emi, nrm, orm)); px //= 2
     e = np.clip(emi[..., :3].max(-1) / 4., 0, 1); alb[..., 3] = e
     save_np(alb, os.path.join(OUT, name + '_albedo.png')); save_np(nrm, os.path.join(OUT, name + '_normal.png'), False); save_np(orm, os.path.join(OUT, name + '_orm.png'), False)
     me = low.data; me.calc_loop_triangles(); L = len(me.loops); T = len(me.loop_triangles)

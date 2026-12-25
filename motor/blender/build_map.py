@@ -71,6 +71,10 @@ def scene(samples=64, foliage='mid', water=False, hi=False, truck=None):
         o = link(bpy.data.objects.new(f"{p['id']}.{j}", himesh(p['id']))); o.location = (p['x'], p['y'], p['z']); o.rotation_euler = (0, 0, p['yaw']); o.scale = (p['s'],) * 3; objs[j] = o
         for q in DONER:
             if q['ev'] == p['id']: o2 = link(bpy.data.objects.new('doner', himesh(q['varlik']))); o2.matrix_world = Matrix.Translation(o.location) @ Matrix.Rotation(p['yaw'], 4, 'Z') @ Matrix.Translation(q['yer'])
+    # lambalar: AYAR['lambalar'] = {varlık: dict(guc=watt, renk='#ffd9a0', yer=(x, y, z))}; ışığı haritaya pişer
+    for p in W.props:
+        q = AYAR.get('lambalar', {}).get(p['id'])
+        if q: ld = bpy.data.lights.new('lamba', 'POINT'); ld.energy = q.get('guc', 200); ld.color = malzeme.hx(q.get('renk', '#ffd9a0')); ld.shadow_soft_size = q.get('capi', .12); lo = link(bpy.data.objects.new('lamba', ld)); lo.location = Matrix.Translation((p['x'], p['y'], p['z'])) @ Matrix.Rotation(p['yaw'], 4, 'Z') @ Vector(q.get('yer', (0, 0, 0)))
     PL = plants.all_plants(); fm = M('bitki'); t = tex(fm, TL('foliage_albedo.png')); fm.done(t.outputs[0], .55, 0, None, alpha=fm.math('GREATER_THAN', t.outputs[1], .45)); tr = fm.n('ShaderNodeBsdfTranslucent'); fm.put(tr.inputs[0], fm.hsv(t.outputs[0], .49, 1.1, 1.3)); tp = fm.n('ShaderNodeBsdfTransparent'); mx = fm.n('ShaderNodeMixShader'); mx.inputs[0].default_value = .32; fm.nt.links.new(fm.bsdf.outputs[0], mx.inputs[1]); fm.nt.links.new(tr.outputs[0], mx.inputs[2]); m2 = fm.n('ShaderNodeMixShader'); fm.put(m2.inputs[0], fm.math('GREATER_THAN', t.outputs[1], .45)); fm.nt.links.new(tp.outputs[0], m2.inputs[1]); fm.nt.links.new(mx.outputs[0], m2.inputs[2]); fm.nt.links.new(m2.outputs[0], fm.out.inputs[0])
     pm = {k: mesh_np('pl_' + k, v['pos'], v['idx'], v['uv'], v['nrm'], fm.mat) for k, v in PL.items()}
     for j, p in enumerate(W.props):
@@ -95,12 +99,14 @@ def smooth_a(a, k):
     for _ in range(k): a = (a + np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 5
     return a
 def setsun(on, wd):
+    for o in bpy.data.objects:
+        if o.name.startswith('lamba') and o.type == 'LIGHT': o.hide_render = wd == 0   # doğrudan güneş geçişine lamba karışmaz
     bpy.data.lights['sun'].energy = SUN_E if on else 0; bpy.context.scene.world.node_tree.nodes['Background'].inputs[1].default_value = wd
 def light(ob, size_s, size_a, sp_s, sp_a, margin):
     """(güneş görünürlüğü 0..1, ortam+seken RGB)"""
     div = 4 if draft else 1; sc = bpy.context.scene; sc.cycles.diffuse_bounces = 3
     setsun(True, 0); d = bake(ob, None, size_s // div, 'DIFFUSE', sp_s, margin, filters={'DIRECT'})[..., :3]; log('dogrudan')
-    d1 = bake(ob, None, size_a // div, 'DIFFUSE', 24, margin, filters={'DIRECT'})[..., :3]; setsun(True, 1.); f = bake(ob, None, size_a // div, 'DIFFUSE', sp_a, margin, filters={'DIRECT', 'INDIRECT'})[..., :3]; amb = denoise(np.maximum(f - d1, .003), 1.6, 3); log('ortam')
+    d1 = bake(ob, None, size_a // div, 'DIFFUSE', 24, margin, filters={'DIRECT'})[..., :3]; setsun(True, 1.); f = bake(ob, None, size_a // div, 'DIFFUSE', sp_a, margin, filters={'DIRECT', 'INDIRECT'})[..., :3]; amb = oidn(np.maximum(f - d1, .003)); log('ortam')
     N = bake(ob, None, size_s // div, 'NORMAL', 1, margin, normal_space='OBJECT')[..., :3] * 2 - 1; N /= np.linalg.norm(N, axis=-1, keepdims=True) + 1e-6; nl = N @ SUN; vis = np.clip(d[..., 0] / (SUN_E * SUN_C[0] / math.pi * np.maximum(nl, .12)), 0, 1) * world.ss(0., .12, nl); return vis, amb
 
 # kendi çevresi olan oyunda çevre küresi ilk gerektiğinde pişer
@@ -110,14 +116,18 @@ elif stage == 'terrain':
     s, terr, objs = scene(); terr.data.materials[0].node_tree.nodes.active = None; vis, amb = light(terr, 2048, 1024, 12, 72, 0); np.savez_compressed(f'{OUT}/lm_terrain.npz', vis=vis.astype(np.float16), amb=amb.astype(np.float16)); log('ort', amb.mean((0, 1)), vis.mean())
 elif stage == 'props':
     s, terr, objs = scene(); rects = {}; big = [j for j, p in enumerate(W.props) if p['id'] in BUYUK]; sm = [j for j, p in enumerate(W.props) if p['id'] in ORTA]; cur = 0
-    for j in big: rects[j] = (cur % 4 * .25, cur // 4 * .25, .25); cur += 1
-    row = -(-cur // 4) * .25; k = 0
-    for j in sm: rects[j] = (k % 8 * .125, row + k // 8 * .125, .125); k += 1
+    kat = 1   # çok parçalı haritada kareler küçülür ki hepsi sığsın
+    while -(-len(big) // (4 * kat)) * 2 + -(-len(sm) // (8 * kat)) > 8 * kat: kat += 1
+    b_, k_ = .25 / kat, .125 / kat; n_ = 4 * kat; LMS = 4096 if kat > 1 and not draft else 2048
+    for j in big: rects[j] = (cur % n_ * b_, cur // n_ * b_, b_); cur += 1
+    row = -(-cur // n_) * b_; k = 0
+    for j in sm: rects[j] = (k % (2 * n_) * k_, row + k // (2 * n_) * k_, k_); k += 1
+    log('ışık karesi', len(big), len(sm), 'kat', kat)
     lows = []
     if not rects: rects['bos'] = (0, 0, .125); objs['bos'] = link(bpy.data.objects.new('bos', mesh_np('bos', [(0, 0, -50), (1, 0, -50), (0, 1, -50)], [0, 1, 2], [(0, 0), (1, 0), (0, 1)], None, terr.data.materials[0])))
     for j, r in rects.items():
         o = objs[j]; o2 = bpy.data.objects.new('lm', o.data.copy()); link(o2); bpy.context.view_layer.update(); o2.matrix_world = o.matrix_world.copy(); u = o2.data.uv_layers[0].data; a = np.empty(len(u) * 2, np.float32); u.foreach_get('uv', a); a = a.reshape(-1, 2) * r[2] + r[:2]; lu = o2.data.uv_layers.new(name='LM'); lu.data.foreach_set('uv', a.ravel()); lu.active = True; o.hide_render = True; lows.append(o2)
-    ob = join(lows, 'lm'); bake_xform(ob); vis, amb = light(ob, 2048, 1024, 12, 48, 5); ob.hide_render = True
+    ob = join(lows, 'lm'); bake_xform(ob); vis, amb = light(ob, LMS, LMS // 2, 12, 48, 5); ob.hide_render = True
     for j in rects: objs[j].hide_render = False
     # örnek başına ışık probları: kaya/obje/bitki tepesinde yüzen dörtgenler
     PH = dict(fernA=1.55, fernB=1.35, mushA=1.65, mushB=1.65, acorn=1.45, clover=1.0, grass=1.3, flower=1.15, spore=.8); RH = (.80, 1.1, .62, 1.45, .58, .85)

@@ -9,7 +9,7 @@ Image.MAX_IMAGE_PIXELS = None
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/blender')
 import yol; from yol import WORK, OUT, ARAC, HARITALAR, bul
 ASTC = ARAC + '/dl_astc/bin/astcenc-avx2'; ETC = ARAC + '/dl_etcpak/build/etcpak'
-args = sys.argv[1:]; J = int(args[args.index('-j') + 1]) if '-j' in args else 4; FMT = (args[args.index('--fmt') + 1] if '--fmt' in args else 'astc,etc2,bc7,webp').split(','); what = [a for a in args if a in ['shared'] + HARITALAR] or ['shared'] + HARITALAR
+args = sys.argv[1:]; J = int(args[args.index('-j') + 1]) if '-j' in args else 4; FMT = (args[args.index('--fmt') + 1] if '--fmt' in args else 'astc,etc2,bc7,webp').split(','); what = [a for a in args if a in ['shared', 'zemin', 'karakter', 'agac'] + HARITALAR] or (['karakter'] if yol.OYUN.get('karakterler') else []) + (['agac'] if yol.OYUN.get('agaclar') else []) + ['shared'] + HARITALAR
 os.makedirs(OUT, exist_ok=True); os.makedirs(WORK + '/geo', exist_ok=True)
 s2l = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); l2s = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 1e-9), 1 / 2.4) - .055)
 def doldur(z):
@@ -38,6 +38,14 @@ def enc_astc(png, block, srgb, tmp):
     o = tmp + '.astc'; subprocess.run([ASTC, '-cs' if srgb else '-cl', png, o, block, '-medium', '-silent', '-j', '2'], check=True); d = open(o, 'rb').read(); return d[16:]
 def enc_pak(png, codec, tmp, srgb):
     o = tmp + '.' + codec; subprocess.run([ETC, '-c', codec, '--linear', png, o], check=True, stdout=subprocess.DEVNULL); return open(o, 'rb').read()[52:]
+def zeminler(T):
+    """zemin dizileri: masaüstü biçimi (bc7) tam boy, telefon biçimleri en çok 1024"""
+    global FMT; F = FMT; A = {k: [load(bul(f'tiles/{t}_{e}.png')) for t in T] for k, e in (('a', 'albedo'), ('n', 'nra'))}; buyuk = A['a'][0].shape[0] > 1024
+    for fm, kucuk in (([f for f in F if f == 'bc7'], False), ([f for f in F if f != 'bc7'], True)) if buyuk else ((F, False),):
+        FMT = fm
+        if fm:
+            for k in 'an': encode('ground_' + k, [mips(a, k == 'a')[1] for a in A[k]] if kucuk else A[k], k == 'a', '6x6')
+    FMT = F
 def encode(name, layers, srgb, block, cov=None, minsz=1, rgb=False):
     """layers: dizi katmanları listesi. .tex kabı: 'YTEX' + u32 başlık boyu + JSON + mip verileri"""
     M = [mips(a if a.shape[2] == 4 else np.dstack([a, np.ones(a.shape[:2], np.float32)]), srgb, minsz, cov) for a in layers]; n = len(M[0]); td = tempfile.mkdtemp(dir=WORK)
@@ -84,25 +92,69 @@ if 'shared' in what:
     import types; sys.modules['bpy'] = types.SimpleNamespace(types=types.SimpleNamespace(NodeSocket=int)); sys.modules['bmesh'] = types.SimpleNamespace(); mu = types.SimpleNamespace(Vector=0, Matrix=0, Euler=0, Quaternion=0); sys.modules['mathutils'] = mu
     import assets as A, doga
     R, S = doga.atlas_rects(yol.varliklar(A)); a = np.zeros((S, S, 4), np.float32); a[..., 3] = .5; b = np.zeros((S, S, 4), np.float32); b[...] = (.5, .5, .8, 1)
+    def ada_doldur(*L):   # pişmemiş (tam siyah) boşluklar en yakın rengi alır: küçük mip'lerde ada kenarına karanlık sızmaz
+        w = (L[0][..., :3].sum(-1) > 0).astype(np.float32)[..., None]; P = []
+        if w.min() > 0 or w.max() == 0: return L
+        A = np.concatenate(L, -1) * w; k = w
+        while A.shape[0] > 1: P.append((A, k)); A = A.reshape(A.shape[0] // 2, 2, A.shape[1] // 2, 2, -1).sum((1, 3)); k = k.reshape(k.shape[0] // 2, 2, k.shape[1] // 2, 2, 1).sum((1, 3)); m = np.maximum(k, 1); A = A / m; k = k / m
+        F = A / np.maximum(k, 1e-6)
+        for a_, k_ in reversed(P): F = F.repeat(2, 0).repeat(2, 1); F = np.where(k_ > .001, a_ / np.maximum(k_, 1e-6), F)
+        i = 0; out = []
+        for l in L: out.append(np.where(w > 0, l, F[..., i:i + l.shape[-1]]).astype(l.dtype)); i += l.shape[-1]
+        return out
     for n, (x, y, r) in R.items():
-        px = int(r * S); x, y = int(x * S), int(y * S); al, nm, om = (load(bul(f'assets/{n}_{k}.png')) for k in ('albedo', 'normal', 'orm')); a[y:y + px, x:x + px, :3] = al[..., :3]; a[y:y + px, x:x + px, 3] = np.clip(.5 + .5 * om[..., 2] - .5 * np.minimum(al[..., 3] * 1.7, 1), 0, 1); b[y:y + px, x:x + px] = np.dstack([nm[..., 0], nm[..., 1], om[..., 1], om[..., 0]])
+        px = int(r * S); x, y = int(x * S), int(y * S); al, nm, om = (load(bul(f'assets/{n}_{k}.png')) for k in ('albedo', 'normal', 'orm')); al, nm, om = ada_doldur(al, nm, om); a[y:y + px, x:x + px, :3] = al[..., :3]; a[y:y + px, x:x + px, 3] = np.clip(.5 + .5 * om[..., 2] - .5 * np.minimum(al[..., 3] * 1.7, 1), 0, 1); b[y:y + px, x:x + px] = np.dstack([nm[..., 0], nm[..., 1], om[..., 1], om[..., 0]])
     encode('atlas_a', [a], True, '6x6', minsz=32); encode('atlas_n', [b], False, '6x6', minsz=32)
-    import maps; AY = getattr(maps, 'AYAR', {}); T = AY.get('zeminler', ['moss', 'dirt', 'pebbles', 'litter']); encode('ground_a', [load(bul(f'tiles/{t}_albedo.png')) for t in T], True, '6x6'); encode('ground_n', [load(bul(f'tiles/{t}_nra.png')) for t in T], False, '6x6')
+    import maps; AY = getattr(maps, 'AYAR', {}); T = AY.get('zeminler', ['moss', 'dirt', 'pebbles', 'litter']); zeminler(T)
     f = load(bul('tiles/foliage_albedo.png'))
     if AY.get('yaprak'): g_ = f[..., :3] @ np.array([.3, .5, .2], np.float32); f[..., :3] = np.clip(g_[..., None] * np.array(AY['yaprak'], np.float32), 0, 1)   # bitki rengi: (r, g, b) çarpanı, ör. kuru ot (2.0, 1.6, .9)
     encode('foliage_a', [f], True, '5x5', cov=.45, minsz=8); fn = load(bul('tiles/foliage_nra.png')); encode('foliage_n', [fn], False, '6x6', minsz=8); encode('table', [load(bul(f"tiles/{T[0] if AY.get('dunya') == 'acik' else 'table'}_albedo.png"))[..., :3]], True, '8x8')
-    e = np.load(bul('env.npy')).astype(np.float32); encode('env', [np.sqrt(np.clip(e / 12, 0, 1))], False, '6x6', minsz=8)
+    e = np.full((256, 512, 3), .5, np.float32) if not HARITALAR and not os.path.exists(bul('env.npy')) else np.load(bul('env.npy')).astype(np.float32);   # haritasız dünya göğünü oyunda çizer
+    encode('env', [np.sqrt(np.clip(e / 12, 0, 1))], False, '6x6', minsz=8)
     G = {n: [*R[n], dict(json.load(open(bul(f'assets/{n}.json'))))] for n in R}; geo = {}; blob = b''
     def add(k, a):
         global blob; geo[k] = [len(blob), a.dtype.str, list(a.shape)]; blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4)
     for n in R:
         z = np.load(bul(f'assets/{n}.npz'))
         for k in ('pos', 'nrm', 'uv', 'idx'): add(f'a/{n}/{k}', z[k])
-    z = np.load(bul('plants.npz'))
+    z = np.load(bul('plants.npz')) if HARITALAR or os.path.exists(bul('plants.npz')) else types.SimpleNamespace(files=[])   # bitkiler harita adımında pişer; haritasız dünyada yok
     for k in z.files: n, q = k.split('__'); add(f'p/{n}/{q}', z[k])
     open(WORK + '/geo/shared.bin', 'wb').write(blob); json.dump(dict(geo=geo, rects=G), open(WORK + '/geo/shared.json', 'w'))
+if 'zemin' in what and 'shared' not in what: import maps; zeminler(getattr(maps, 'AYAR', {}).get('zeminler', ['moss', 'dirt', 'pebbles', 'litter']))
+if 'karakter' in what:
+    geo = {}; blob = b''; info = {}
+    for n in yol.OYUN.get('karakterler', []):
+        f = bul(f'karakter/{n}.npz')
+        if not os.path.exists(f): sys.exit(f'{n} pişmemiş: gametor karakter {n}')
+        a, b, o = (load(bul(f'karakter/{n}_{k}.png')) for k in ('albedo', 'normal', 'orm')); encode(f'k_{n}_a', [np.dstack([a[..., :3], o[..., 3]])], True, '6x6', minsz=8); encode(f'k_{n}_n', [np.dstack([b[..., 0], b[..., 1], o[..., 1], o[..., 0]])], False, '6x6', minsz=8); z = np.load(f)
+        for k in ('pos', 'nrm', 'uv', 'idx', 'joint', 'wt'): v = z[k].astype('<i4' if k in ('idx', 'joint') else '<f4'); geo[f'{n}/{k}'] = [len(blob), v.dtype.str, list(v.shape)]; blob += v.tobytes()
+        info[n] = dict(kemik=np.round(z['kemik'], 5).tolist(), hiza=np.round(z['hiza'], 6).tolist()); jf = bul(f'karakter/{n}.json'); st = json.load(open(jf)).get('stil') if os.path.exists(jf) else None; info[n].update(dict(stil=st) if st else {})
+    open(WORK + '/geo/karakter.bin', 'wb').write(blob); json.dump(dict(geo=geo, info=info), open(WORK + '/geo/karakter.json', 'w'))
+    for k in ('bin', 'json'): shutil.copyfile(f'{yol.MOTOR}/hareket/hareket.{k}', f'{OUT}/hareket.{k}')
+if 'agac' in what:   # taranmış ağaçlar (blender/taranmis.py): agac.bin kartlar ve gövde, agac_tam.bin tek tek yapraklar (yalnız ultra kademe indirir)
+    L = yol.OYUN['agaclar']; img = lambda n, k, s=None: load(bul(f'agac/{n}_{k}.png'))[::-1] if s is None else np.asarray(Image.open(bul(f'agac/{n}_{k}.png')).convert('RGBA').resize((s, s), Image.LANCZOS)).astype(np.float32) / 255
+    def kenar(a):   # saydam yerler komşu yaprağın rengini alır; uzakta kenar kararmaz
+        w = (a[..., 3:] > .3).astype(np.float32); A_, k = a[..., :3] * w, w; P = []
+        while A_.shape[0] > 1: P.append((A_, k)); A_ = A_.reshape(A_.shape[0] // 2, 2, -1, 2, 3).mean((1, 3)); k = k.reshape(k.shape[0] // 2, 2, -1, 2, 1).mean((1, 3))
+        F = A_ / np.maximum(k, 1e-6)
+        for a_, k_ in reversed(P): F = F.repeat(2, 0).repeat(2, 1); F = np.where(k_ > .001, a_ / np.maximum(k_, 1e-6), F)
+        return np.dstack([np.where(w > 0, a[..., :3], F), a[..., 3]])
+    encode('agac_a', [kenar(img(n, 'a')) for n in L], True, '5x5', minsz=8); encode('agac_k', [img(n, 'k', 1024)[..., :3] for n in L], True, '6x6'); encode('agac_y', [kenar(img(n, 'y', 1024)) for n in L], True, '6x6', cov=.4, minsz=8)
+    if os.path.exists(bul('agac/ot_a.png')): encode('ot_a', [kenar(load(bul('agac/ot_a.png'))[::-1])], True, '5x5', minsz=8); shutil.copyfile(bul('agac/ot.json'), OUT + '/ot.json')
+    ek = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1); mm = lambda p: np.round(ek(p) * 1000).clip(-32767, 32767).astype('<i2'); uv = lambda u: np.round(np.stack([u[..., 0], 1 - u[..., 1]], -1).clip(0, 1) * 65535).astype('<u2'); nn = lambda n: np.round(ek(n) * 127).astype('i1')
+    for ad, T in (('agac', (('kart', 'kp', None, 'ku'), ('uzak', 'up', None, 'uu'), ('govde', 'gp', 'gn', 'gu'))), ('agac_tam', (('yaprak', 'lp', None, 'lu'), ('dal', 'dp', 'dn', 'du')))):
+        blob = b''; tab = []
+        for n in L:
+            z = np.load(bul(f'agac/{n}.npz')); q = {}
+            for k, p, m, u in T:
+                P = z[p].reshape(-1, 3); r = [len(blob), len(P)]; N_ = z[m] if m else None
+                if N_ is not None and len(N_) != len(P): N_ = N_.repeat(3, 0)
+                for a in [mm(P)] + ([nn(N_)] if m else []) + [uv(z[u].reshape(-1, 2))]: blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4)
+                q[k] = r
+            tab.append(q)
+        open(f'{OUT}/{ad}.bin', 'wb').write(blob); json.dump(dict(ad=L, tablo=tab), open(f'{OUT}/{ad}.json', 'w')); print(ad, len(blob) // 1024, 'KB')
 for m in what:
-    if m == 'shared': continue
+    if m in ('shared', 'zemin', 'karakter', 'agac'): continue
     D = f'{WORK}/maps/{m}'; O = f'{OUT}/{m}'; os.makedirs(O, exist_ok=True)
     def lm(z):
         v = z['vis'].astype(np.float32); a = z['amb'].astype(np.float32); f = v.shape[0] // a.shape[0]

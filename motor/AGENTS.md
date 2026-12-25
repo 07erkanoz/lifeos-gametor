@@ -74,4 +74,46 @@ fiz.joint({ type: 'hinge', a: 'kapi', at: [0, 1, 0], axis: [0, 1, 0], limit: [-1
 - Dış ağa istek atma; oyunlar çevrimdışıdır.
 
 ## Sınırlar
-İskeletli animasyon yok (parçaları kodla oynat). Harita tek yükseklik katmanıdır: mağara tavanı ve çok katlı iç mekân yok. Harita bütün yüklenir (~100-150 m); parça parça yüklenen büyük dünya yok. Ağ üzerinden çok oyunculu yok. Fizikte dışbükey olmayan gövde ve sürekli çarpışma yok; telefonda ~60 uyanık cisim hedefle. Windows paketi yalnız Wine'da açıldı ve 3B alan siyah kaldı; gerçek Windows ve iOS cihazda sınanmadı.
+Harita tek yükseklik katmanıdır: mağara tavanı ve çok katlı iç mekân yok. Harita bütün yüklenir (~100-150 m); parça parça yüklenen büyük dünya yok. Ağ üzerinden çok oyunculu yok. Fizikte dışbükey olmayan gövde ve sürekli çarpışma yok; telefonda ~60 uyanık cisim hedefle. Windows paketi yalnız Wine'da açıldı ve 3B alan siyah kaldı; gerçek Windows ve iOS cihazda sınanmadı.
+
+## Açık dünya şehri
+Harita pişirilmez; şehir açılışta plandan kurulur. Çalışan örnek: `ornekler/sehir` (`src/plan.js` planı, `src/main.js` oyunu).
+
+```js
+const p = new SehirPlani({ tohum: 7 }).kesit('ana', { serit: 2, en: 3.25, kaldirim: 3.4, hiz: 14, isik: true });
+p.izgara({ xs: [-80, 0, 85], zs: [-50, 35], ana: { x: [1], z: [0] }, boz: 6 }); const ag = p.kur(); ag.arsala();   // kesit 'ara' da tanımlı olmalı
+new Shell({ map: { ag, gok: new Gok({ saat: 9, hava: 'parcali' }) }, cizici: SehirCizici, audio: SehirSes, karakterler: ['sivil1', 'oyuncu'], ... });
+```
+
+Görünüm (hepsi hazır gelir, ek kod gerekmez):
+- **Kademeler:** `low`, `mid`, `high`, `ultra` (`SEHIR_KADEME`). Ultra masaüstü içindir: yaprak yaprak ağaç, 4096 gölge, uzun görüş, kare hızı sınırı yok. Yeni özellik yazarken telefona göre kısma; kademe değeri ekle.
+- **Işık:** `IsikHacmi` seken ışığı ve gök görünürlüğünü 3B dokuda tutar; şehirde renk eğrisi AgX'tir, temas gölgesi derinlikten gelir (`ao`, low'da kapalı).
+- **Ağaç ve ot:** oyun.json `"agaclar": ["tree_small_02", ...]` (en çok 3, Poly Haven CC0). `gametor agac`, sonra `gametor paketle agac`. Yeni tür için `blender/taranmis.py` içindeki `TUR` tablosuna satır ekle. Dosyalar yoksa çizilmiş ağaca düşer ve konsola uyarı yazar.
+- **Zemin çözünürlüğü:** oyun.json `"zeminBoy": 2048` masaüstü (bc7) dokularını tam boy pişirir, telefon en çok 1024 alır; yalnız zemini yenilemek için `gametor paketle zemin`.
+- **Bina biçemi:** `BICEM` satırında `cikma` (kapalı çıkma), `sove` (pencere sövesi), `silme`, `balkon`, `dukkan`, `cati`.
+- **Sokak eşyası:** `ESYA` tablosundaki adlar `gametor kaynak al <ad>` ile projeye alınırsa kaldırıma dağılır; elle koymak için `B.esyaKoy(ad, x, z, yaw)`. Alınmayanlar çizilmez.
+- `gok.hava('yagmur')` havayı yumuşak değiştirir: acik, parcali, kapali, yagmur, firtina, sisli. `gok.adim(dt)` her karede.
+- Silahsız `Kisi` ve `Kalabalik` yürüyüşünü `js/yuruyus.js` üretir (karakterin boyuna, hızına ve tarzına göre; basan ayak kaymaz). Tarz karakter tarifinden gelir (`erkek`, `kadin`, `yasli`); elle: `new Kisi(rd, ad, { stil: { ...STIL.erkek, egim: 6 }, tohum: 3 })`. Hazır klip istersen `yuru: 'yuruResmi'` ver.
+- `Trafik` ve `Yayalar` yürütür, `AracCizer` ve `Kalabalik` çizer. `trafik.al(c)` aracı trafikten çıkarır, `new Vehicle(world, otoTarif(ad))` sürülür yapar.
+- Hazır araçlar: `blender/assets.py` içinde `from hazir_arac import ARACLAR`. Hazır insanlar: `sivil1`..`sivil9`, `oyuncu`.
+- Giysi rengi: `boya={'parça': dict(ust='#..', alt='#..', cizgi='#..', kareli='#..')}`. CC0 olmayan giysi parçası üretimi durdurur.
+- `gametor zemin` dokuları indirir; sonra `varlik`, `karakter`, `paketle`.
+
+## Kapalı mekân ve 2.5B platform (yazılı haritadan, pişirmesiz)
+Bölüm bir ASCII haritadan açılışta kurulur (171×20 kare ~0,25 sn), ışık canlıdır; Blender yalnız karakter ve eşya için çalışır. Harita değişince yeniden pişirme yok: `derle --dev` yeter. Çalışan örnek: `saye3d` (motorun yanındaki ayrı depo).
+```js
+const B = new Bolum(HARITA, { tema: 'sarnic', su: 4 });            // eşit uzunlukta satırlar; işaretleri B.bul('G') ile al
+B.isiklar.push({ p: [5, 9, -4], renk: [1, .47, .13], guc: 6, r: 11, titre: .2, hava: .5, golge: true }); // durağan
+new Shell({ map: B, cizici: SahneCizici, karakterler: ['saye'], audio: sesPaketi({ ad: ['step_1.wav'], ortam: 'su.ogg', yanki: 2.4 }), ... });
+const me = new Platformcu(B), b = new Bekci(B, 88, 6), s = new Sandik(B, 28.5, 6), atki = new Serit({ n: 12, boy: .6, renk: [.15, .008, .006] });
+// scene(): { dyn, kisiler, isiklar: [...], seritler: [atki], halkalar: [[x, z, an, guc]], sis, ortam, huzme: .045 }
+```
+- `Platformcu`: koşu, geç/erken zıplama payı, zincir, kenara tutunma, yuvarlanma, çömelme, sandık itme; `hal` yer | zincir | asili | cik. `Bekci`: devriye → bak → kovala, `duy()`, `gorur()`.
+- Işık: en çok 16 canlı (yakın ve `oncelik`li olan seçilir), 4'ü gölge haritalı. `koni` + `yon` fener ışını olur; `hava` ışığın havadaki parlaklığıdır, yüksek olursa kare solar.
+- Görünüm: ön yüz karanlık, arka pus parlak kalsın (siluet okunur); ışık gücünü değil rengin doygunluğunu artır.
+- Sesler `public/ses`, yazı tipi `public/yazi`: paketleyici `public` içindeki her şeyi alır. `public/` git dışıdır.
+- Çizgi film oranı: `karakterler.py` içinde `kafa` (ör. 1.75) ve `boy`.
+- `SahneKamera`: yandan bakış kamerası. `boy` kadrajın metre olarak yüksekliği (1,1 m'lik kahraman için 10-11; daha dar kadraj kullanıcıya "çok yakın" geldi). Gidilen yöne boşluk bırakır, düşerken aşağıyı gösterir, `tehlike` listesindeki yakın düşmanı kadraja alır; doğunca `don: true`. Sis başlangıcını kameraya bağla: `sis: { bas: cam.d + 1.4 }`.
+- `Shell({ ayarlar: [{ ad: 'Kamera', anahtar: 'kamera', secenek: [[1, 'Normal'], [1.25, 'Geniş']], varsayilan: 1 }] })`: ayarlar ekranına oyunun kendi seçeneği; değer `sh.save.kamera`.
+- Örgü, kuyruk, zincir gibi sallanan parça: `Serit`i çizmeden ip olarak kullan (`serit.p` noktaları), üstüne küçük modeller diz (saye3d/src/main.js: `orgu`).
+- `karakter ad --onizle` önden, yandan ve arkadan üç kare çıkarır; pişirmeden önce bunlara bak.

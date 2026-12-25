@@ -155,6 +155,24 @@ def fabric(a='#5b7a6a', b='#d9c79c'):
     c = m.mix(hx(a), hx(b), s); h = m.math('ADD', w1, w2); c = m.mix(c, hx('#20180e'), m.math('MULTIPLY', m.ramp(m.noise(4, 6, .7), [(.5, 0.), (.9, 1.)]), .6))
     return m.done(c, .95, 0, m.bump(h, .4, .015), sheen=.3)
 @mat
+def kordura(col='#4a4b35'):   # sık dokuma naylon (yelek, çanta)
+    m = M('kordura'); n = m.noise(9, 5, .7); f = m.noise(260, 2)
+    return m.done(m.hsv(hx(col), .5, 1, m.math('ADD', .72, m.math('MULTIPLY', n, .55))), .86, 0, m.bump(f, .25, .002, m.bump(n, .2, .01)))
+@mat
+def foto(ad, boy=2., renk=None):
+    """taranmış gerçek yüzey (gametor kaynak al <ad>); boy: dokunun kapladığı metre. Üç yönden giydirilir, açılım gerekmez."""
+    import yol; m = M('foto_' + ad); co = m.co((1 / boy,) * 3)
+    def d(k, renkli):
+        f = os.path.join(yol.PROJE, 'blender', 'dokular', f'{ad}_{k}.jpg')
+        if not os.path.exists(f): return None
+        t = m.n('ShaderNodeTexImage'); t.image = bpy.data.images.load(f, check_existing=True); t.image.colorspace_settings.name = 'sRGB' if renkli else 'Non-Color'; t.projection = 'BOX'; t.projection_blend = .2; m.put(t.inputs[0], co); return t.outputs[0]
+    c = d('renk', True)
+    if c is None: raise SystemExit(f'{ad} dokusu yok: gametor kaynak al {ad}')
+    if renk: x = m.n('ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY'); x.inputs['Factor'].default_value = 1.; m.put(x.inputs[6], c); m.put(x.inputs[7], hx(renk)); c = x.outputs[2]
+    g = m.n('ShaderNodeRGBToBW'); m.put(g.inputs[0], c); r, me = .8, 0.; a = d('arm', False)
+    if a is not None: q = m.n('ShaderNodeSeparateColor'); m.put(q.inputs[0], a); r, me = q.outputs[1], q.outputs[2]
+    return m.done(c, r, me, m.bump(g.outputs[0], .45, .02))
+@mat
 def plain(col, rough=.5, metalv=0., nb=.2):
     m = M('duz'); n = m.noise(6, 6, .7)
     return m.done(m.hsv(hx(col), .5, 1, m.math('ADD', .7, m.math('MULTIPLY', n, .6))), rough, metalv, m.bump(n, nb, .02))

@@ -1,0 +1,34 @@
+{
+  "ad": "Karakol",
+  "kimlik": "com.gametor.karakol",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "karakol.local",
+  "yon": "yatay",
+  "haritalar": [
+    "us"
+  ],
+  "paylasilan": [
+    "../../motor/ortak",
+    "../gulle/work"
+  ],
+  "kaynaklar": {
+    "painted_plaster_wall": "2k",
+    "concrete_layers_02": "2k",
+    "corrugated_iron_03": "2k",
+    "container_side": "2k",
+    "kloofendal_48d_partly_cloudy_puresky": "4k",
+    "gravelly_sand": "2k",
+    "sandy_gravel_02": "2k",
+    "rocky_trail_02": "2k",
+    "coast_sand_05": "2k",
+    "service_pistol": "2k",
+    "bolt_action_rifle_7_62": "2k"
+  },
+  "karakterler": [
+    "asker",
+    "nisanci",
+    "teknisyen",
+    "kollar"
+  ]
+}

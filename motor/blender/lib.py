@@ -278,7 +278,7 @@ class Kit:
         me = bpy.data.meshes.new('b'); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub + (2 if s.hi else 0), radius=r); bm.to_mesh(me); bm.free()
         return s.add(me, None, mat, loc, rot, scale=scale)
     def model(s, dosya, boy=1., yon=0., mat=None, kati=None):
-        """hazır model dosyası (glb gltf obj fbx stl ply blend): taban z=0, ortalanır, yüksekliği boy olur; kendi malzemesiyle pişer. kati: 'kutu' | 'silindir'"""
+        """hazır model dosyası (glb gltf obj fbx stl ply blend): taban z=0, ortalanır, yüksekliği boy olur; kendi malzemesiyle pişer. kati: 'kutu' | 'silindir' | 'yok' (verilmezse biçiminden seçilir)"""
         ek = dosya.rsplit('.', 1)[-1].lower(); once = set(bpy.data.objects); al = {'glb': bpy.ops.import_scene.gltf, 'gltf': bpy.ops.import_scene.gltf, 'fbx': bpy.ops.import_scene.fbx, 'obj': bpy.ops.wm.obj_import, 'stl': bpy.ops.wm.stl_import, 'ply': bpy.ops.wm.ply_import}
         if ek == 'blend':
             with bpy.data.libraries.load(dosya) as (a, b): b.objects = a.objects
@@ -299,7 +299,22 @@ class Kit:
         o.data.transform(Matrix.Rotation(yon, 4, 'Z')); c = np.array([v.co[:] for v in o.data.vertices]); a, b = c.min(0), c.max(0); f = boy / max(1e-6, b[2] - a[2]); o.data.transform(Matrix.Scale(f, 4) @ Matrix.Translation((-(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, -a[2]))); o.data.shade_smooth(); o.data.set_sharp_from_angle(angle=math.radians(38))
         for i, m in enumerate(o.data.materials): o.data.materials[i] = m if m and m.name in M.all else M.al(m)
         if not o.data.materials: o.data.materials.append(M.al(None))
-        s.obs.append(o); x, y = (b[:2] - a[:2]) / 2 * f; return dict(boxes=[(0, 0, float(x), float(y))]) if kati == 'kutu' else dict(cyl=[(0, 0, float(min(x, y)))]) if kati == 'silindir' else {}
+        s.obs.append(o); x, y = (b[:2] - a[:2]) / 2 * f
+        if not kati: q = np.array([v.co[:2] for v in o.data.vertices]); kati = 'silindir' if abs(x - y) < .07 * max(x, y) and np.hypot(q[:, 0], q[:, 1]).max() < 1.12 * max(x, y) else 'kutu'   # verilmezse biçiminden; içinden geçilsin istenirse 'yok'
+        return dict(boxes=[(0, 0, float(x), float(y))]) if kati == 'kutu' else dict(cyl=[(0, 0, float(min(x, y)))]) if kati == 'silindir' else {}
+    def tarama(s, dosya, at=(), kok=(0, 0, 0), yon=0., aci=40):
+        """çok parçalı taranmış model, gerçek ölçüsü ve kendi dokusuyla. at: adında bunlar geçen parçalar atılır; kok: modelin orijin olacak noktası (metre). ASSETS satırının 5. alanı 'uv' olmalı"""
+        import yol; e = set(bpy.data.objects); f = dosya if os.path.isabs(dosya) else os.path.join(yol.PROJE, 'blender', 'modeller', dosya)
+        if not os.path.exists(f): raise SystemExit(f'{f} yok: gametor kaynak al {os.path.basename(f).rsplit(".", 1)[0]}')
+        bpy.ops.import_scene.gltf(filepath=f); bpy.context.view_layer.update(); P = []
+        for o in [o for o in bpy.data.objects if o not in e]:
+            if o.type == 'MESH' and not any(a in o.name for a in at):
+                me = o.data.copy(); me.transform(o.matrix_world); q = bpy.data.objects.new('s', me); link(q); P.append(q)
+                if me.uv_layers: me.uv_layers[0].name = 'UV'
+            bpy.data.objects.remove(o)
+        bpy.context.view_layer.update(); o = join(P, 's'); o.data.transform(Matrix.Rotation(yon, 4, 'Z') @ Matrix.Translation([-c for c in kok]))
+        for i, m in enumerate(o.data.materials): o.data.materials[i] = m if m.name in M.all else M.al(m)
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5); bm.to_mesh(o.data); bm.free(); o.data.shade_smooth(); o.data.set_sharp_from_angle(angle=math.radians(aci)); s.obs.append(o); return o
     def grid(s, fn, nu, nv, mat=None, loc=(0, 0, 0), rot=(0, 0, 0), thick=0):
         """fn(u,v)->(x,y,z) parametrik yüzey, isteğe bağlı kalınlık"""
         k = 3 if s.hi else 1; nu *= k; nv *= k
@@ -341,6 +356,16 @@ def bake(low, his, size, btype, samples, margin=8, extr=.04, normal_space='TANGE
     for nt, n in slots: nt.nodes.remove(n)
     bpy.data.images.remove(img); return a
 
+def oidn(a):
+    """yapay zekâ ışık temizleyici (Intel OIDN, Blender'ın içinde): az örnekle pişen ışıktaki lekeleri siler, gölge kenarını korur"""
+    import tempfile; h, w = a.shape[:2]; d = tempfile.mkdtemp(); s = bpy.data.scenes.new('oidn')
+    try:
+        q = np.ones((h, w, 4), np.float32); q[..., :3] = a[..., :3]; im = bpy.data.images.new('_oidn', w, h, alpha=True, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(q.ravel()); im.update()
+        s.use_nodes = True; n = s.node_tree.nodes; n.clear(); i = n.new('CompositorNodeImage'); i.image = im; e = n.new('CompositorNodeDenoise'); e.use_hdr = True; o = n.new('CompositorNodeComposite'); s.node_tree.links.new(i.outputs[0], e.inputs[0]); s.node_tree.links.new(e.outputs[0], o.inputs[0])
+        r = s.render; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100; r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '32'; r.filepath = f'{d}/a.exr'; s.view_settings.view_transform = 'Raw'; bpy.ops.render.render(write_still=True, scene=s.name)
+        g = bpy.data.images.load(f'{d}/a.exr'); g.colorspace_settings.name = 'Non-Color'; c = img_np(g)[..., :3].copy(); bpy.data.images.remove(g); bpy.data.images.remove(im); return np.maximum(c, 0).astype(a.dtype)
+    finally:
+        bpy.data.scenes.remove(s); import shutil; shutil.rmtree(d, ignore_errors=True)
 def denoise(a, sigma=1.2, r=2):
     """hafif kenar korumalı süzgeç (pişirilmiş ışık için)"""
     lum = np.log(a[..., :3].mean(-1) + .02); out = np.zeros_like(a); W = np.zeros(lum.shape)

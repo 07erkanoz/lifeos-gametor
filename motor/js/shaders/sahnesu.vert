@@ -1,0 +1,1 @@
+out vec3 vP; out float vD; uniform vec4 uAlan; void main(){ vec2 q = vec2(gl_VertexID&1,(gl_VertexID>>1)&1); vP = vec3(mix(uAlan.x,uAlan.y,q.x),uAlan.w,mix(uAlan.z,-38.,q.y)); gl_Position = uVP*vec4(vP,1.); vD = gl_Position.w; }
