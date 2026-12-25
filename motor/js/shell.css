@@ -16,5 +16,5 @@
 
 .sade #card:not(.on){display:none}.ped.gizli{display:none}
 
-.play #yar{pointer-events:auto}#yar{position:absolute;left:0;top:18%;bottom:0;width:48%;touch-action:none}#yar i{position:absolute;inset:0;background:radial-gradient(ellipse 55% 48% at 0 52%,#bff3ff4d,#bff3ff00);opacity:0;transition:opacity .15s}#yar.on i{opacity:1}
-.sagt #st{left:auto;right:0;top:18%;width:52%;height:auto}.sagt #knobw{left:50%;top:50%;bottom:auto;opacity:0;transition:opacity .15s}.sagt #knobw.on{opacity:.75}
+.play #yar{pointer-events:auto}#yar{position:absolute;right:0;top:20%;bottom:0;width:48%;touch-action:none}#yar i{position:absolute;inset:0;background:radial-gradient(ellipse 55% 48% at 100% 52%,#bff3ff4d,#bff3ff00);opacity:0;transition:opacity .15s}#yar.on i{opacity:1}.sagt #yar{right:auto;left:0}.sagt #yar i{background:radial-gradient(ellipse 55% 48% at 0 52%,#bff3ff4d,#bff3ff00)}
+.solt #st,.sagt #st{top:20%;width:52%;height:auto}.sagt #st{left:auto;right:0}.solt #knobw,.sagt #knobw{bottom:calc(36px + var(--sb));width:168px;height:168px;opacity:.45}.solt #knobw{left:calc(36px + var(--sl))}.sagt #knobw{left:auto;right:calc(36px + var(--sr))}.solt #knobw.on,.sagt #knobw.on{right:auto;bottom:auto;opacity:.85}.solt #knob,.sagt #knob{left:52px;top:52px}

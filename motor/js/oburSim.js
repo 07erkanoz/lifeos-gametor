@@ -6,6 +6,7 @@
 //   canlilar [{ tur, adet, x: [a, b], y: [a, b], grup? }]   grup: birlikte gezen sayısı (sürü türlerinde bir sürünün balık sayısı). Taban canlılarında ve martıda y gerekmez
 //   insanlar [{ x, kiyi?, yiyecek? }]   coplar [{ tur?: sise | poset | kutu, adet, x: [a, b], y: [a, b] }]
 //   altinlar [{ x, y, n, dx?, dy?, yay? }]   n altın, aralık (dx, dy), yay: ortadaki yükselme   sandiklar [[x, y?]]   inciler [[x, y?]]   (y yoksa tabana oturur)
+//   insanYenir: true → yüzücü simidiyle bütün yutulur; yoksa simidi patlar, kıyıya kaçar
 //   bolgeler [[x0, x1, y0, y1, ad]]   gorevler [{ metin, tur: ye | sicra | sandik | bolge | inci | seri, hedef?, adet?, odul? }]
 //     hedef: ye → tür adı (yoksa hepsi), sicra → en az yükseklik (m), bolge → bölge adı; seri → adet uzunluğunda seri. odul: altın. Sırayla üçü birden etkin
 // Canlı: { i, tur, T (tür satırı), p, prev, v, yon, donuk, egim, faz, genlik, boy, hal, t, tint, ek, korku, sag }. sag = false olanı çizme.
@@ -17,13 +18,13 @@ export const CANLI_TUR = {
   hamsi: { ...B, suru: true, boy: .36, hiz: 2.4, kacHiz: 6.4, puan: 5, tok: .016, buy: 1, z: [-2.5, 1.2] },
   palyaco: { ...B, boy: .5, dav: 'palyaco', kacHiz: 5, gor: 3.6, puan: 20, tok: .05, buy: 3 },
   cerrah: { ...B, boy: .62, puan: 15, tok: .045, buy: 2 }, kelebek: { ...B, boy: .55, hiz: 1.3, kacHiz: 5.4, puan: 15, tok: .045, buy: 2 }, papagan: { ...B, boy: .85, hiz: 1.8, puan: 20, tok: .06, buy: 3 },
-  orkinos: { ...B, suru: true, sv: 2, boy: 1.35, hiz: 4.2, kacHiz: 8.4, gor: 7, puan: 60, tok: .09, buy: 8, ara: 1.5, z: [-2.2, 1] },
+  orkinos: { ...B, suru: true, sv: 1, boy: 1.35, hiz: 4.2, kacHiz: 8.4, gor: 7, puan: 60, tok: .09, buy: 8, ara: 1.5, z: [-2.2, 1] },
   kilic: { ...B, sv: 3, boy: 2.9, hiz: 3, kacHiz: 9, gor: 14, puan: 250, tok: .25, buy: 25, dav: 'kilic', dog: 30, z: [0, 0] },
-  balon: { ...B, sv: 3, boy: .8, hiz: .9, kacHiz: 2.2, gor: 3.4, puan: 80, tok: .1, buy: 8, dav: 'balon', dog: 20, z: [-.4, .4] },
-  fener: { ...B, sv: 3, boy: 1.5, hiz: 1, kacHiz: 5, gor: 9, puan: 180, tok: .18, buy: 18, dav: 'fener', dog: 30, z: [0, 0] },
+  balon: { ...B, sv: 2, boy: .8, hiz: .9, kacHiz: 2.2, gor: 3.4, puan: 80, tok: .1, buy: 8, dav: 'balon', dog: 20, z: [-.4, .4] },
+  fener: { ...B, sv: 2, boy: 1.5, hiz: 1, kacHiz: 5, gor: 9, puan: 180, tok: .18, buy: 18, dav: 'fener', dog: 30, z: [0, 0] },
   vatoz: { ...B, sv: 1, boy: 1.7, hiz: 1.5, kacHiz: 6.6, gor: 5, puan: 70, tok: .12, buy: 8, dav: 'vatoz', dog: 22, z: [-.6, .3] },
-  ahtapot: { ...B, sv: 1, boy: 1.3, hiz: .6, kacHiz: 8.5, gor: 4.6, puan: 90, tok: .14, buy: 10, dav: 'ahtapot', dog: 25, z: [-.5, .3] },
-  denizanasi: { ...B, sv: 3, boy: .9, hiz: .7, puan: 40, tok: .05, buy: 5, aci: true, dav: 'denizanasi', dog: 20, z: [-.3, .3] },
+  ahtapot: { ...B, sv: 0, boy: 1.3, hiz: .6, kacHiz: 8.5, gor: 4.6, puan: 90, tok: .14, buy: 10, dav: 'ahtapot', dog: 25, z: [-.5, .3] },
+  denizanasi: { ...B, sv: 2, boy: .9, hiz: .7, puan: 40, tok: .05, buy: 5, aci: true, dav: 'denizanasi', dog: 20, z: [-.3, .3] },
   yengec: { ...B, boy: .55, hiz: .9, kacHiz: 2.4, gor: 3.5, puan: 25, tok: .055, buy: 3, dav: 'yengec', z: [-.7, .5] },
   denizati: { ...B, boy: .42, hiz: .4, kacHiz: 1.6, gor: 2.5, puan: 30, tok: .04, buy: 3, z: [-.8, .4] },
   kaplumbaga: { ...B, dost: true, boy: 1.7, hiz: 1.1, puan: 50, tok: .07, dav: 'kaplumbaga', z: [-.8, .3] },
@@ -32,7 +33,7 @@ export const CANLI_TUR = {
   insan: { ...B, boy: 1.5, hiz: 1.3, kacHiz: 2.6, gor: 9, puan: 100, tok: .18, buy: 8, dav: 'insan', dog: 8, z: [0, 0] },
   sise: { ...B, cop: true, boy: .5, hiz: .25, puan: 0, tok: -.08, dav: 'cop', dog: 20, z: [0, 0] }, poset: { ...B, cop: true, boy: .7, hiz: .35, puan: 0, tok: -.1, dav: 'cop', dog: 20, z: [0, 0] }, kutu: { ...B, cop: true, boy: .4, hiz: .3, puan: 0, tok: -.08, dav: 'cop', dog: 20, z: [0, 0] },
 };
-export const SEVIYE = [{ ad: 'Yavru', esik: 0, boy: 3, hiz: 9, sicrama: 3.5 }, { ad: 'Genç', esik: 70, boy: 3.6, hiz: 9.8, sicrama: 3.6 }, { ad: 'Dişli', esik: 260, boy: 4.3, hiz: 10.6, sicrama: 3.7 }, { ad: 'Dev', esik: 850, boy: 5.1, hiz: 11.4, sicrama: 3.8 }, { ad: 'Efsane', esik: 2200, boy: 6, hiz: 12.2, sicrama: 3.9 }];
+export const SEVIYE = [{ ad: 'Yavru', esik: 0, boy: 3, hiz: 9, sicrama: 3.5 }, { ad: 'Genç', esik: 90, boy: 3.6, hiz: 9.8, sicrama: 3.6 }, { ad: 'Dişli', esik: 420, boy: 4.3, hiz: 10.6, sicrama: 3.7 }, { ad: 'Dev', esik: 1500, boy: 5.1, hiz: 11.4, sicrama: 3.8 }, { ad: 'Efsane', esik: 4000, boy: 6, hiz: 12.2, sicrama: 3.9 }];
 export const KURAL = { aclik: { kolay: 100, normal: 55 }, aclikArtis: .5, aci: { kolay: .08, normal: .14 }, dokunulmaz: 1.2, seriAra: 2.2, carpanAdim: 5, carpanSon: 5, oburSure: 8, oburYeme: 45, dogUzak: 34, yakin: 42, copAralik: 1.2 };
 export const YIYECEK = ['karpuz', 'dondurma', 'misir', 'sandvic', 'kurabiye'];
 const TABAN = { yengec: .16, vatoz: .45, ahtapot: .4 }, um = (dt, k) => 1 - Math.exp(-dt * k);
@@ -78,7 +79,7 @@ export class OburSim {
   sil(c) { c.sag = false; c.hal = 'yok'; c.bekle = c.T.dog * this.ar(.7, 1.3); if (c.G) c.G.n--; }
   boyutla() { const s = SEVIYE[this.seviye], k = this.kopek.s; k.hiz = s.hiz; k.sicrama = s.sicrama; k.atik = 1 - this.seviye * .05; }
   govde(ad, v) { this.ol(ad, v); if (ad === 'cikti') { for (const c of this.canli) if (c.tur === 'yunus' && c.sag && c.hal === 'yaris') { c.hal = 'sicrar'; c.cift = true; c.sure = 3; } } else if (ad === 'girdi' && v.yuk > .8) { this.sicraEn = Math.max(this.sicraEn, v.yuk); this.ol('sicradi', { yuk: v.yuk, x: v.x }); this.gorevSay('sicra', v.yuk); } }
-  yenir(c) { const T = c.T; return !T.dost && !T.cop && (T.sv <= this.seviye || this.obur > 0) && c.hal !== 'saklandi' && c.hal !== 'kaciyor' && c.hal !== 'kiyida'; }
+  yenir(c) { const T = c.T; return !T.dost && !T.cop && (T.sv <= this.seviye || this.obur > 0) && c.hal !== 'saklandi' && (c.hal !== 'kaciyor' || this.insanYe) && c.hal !== 'kiyida'; }
   doy(d) { this.tokluk = clamp(this.tokluk + d, 0, 1); }
   acit(neden, x, y, d = this.B.aci[this.zorluk]) {
     if (this.dokunulmaz > 0 || this.obur > 0 || this.bitti) return false; this.dokunulmaz = this.B.dokunulmaz; const k = this.kopek, dx = k.p[0] - x, dy = k.p[1] - y, h = Math.hypot(dx, dy) || 1; k.v[0] = dx / h * 7; if (k.suda) k.v[1] = dy / h * 5;
@@ -97,22 +98,14 @@ export class OburSim {
   gorevSay(tur, n, ad) { let b = null; for (const g of this.gorev) { if (g.tur !== tur) continue; if (tur === 'ye' ? g.hedef && g.hedef !== ad : tur === 'sicra' ? n < (g.hedef ?? 1) : tur === 'bolge' ? g.hedef !== ad : false) continue; g.n = tur === 'seri' ? Math.max(g.n, n) : g.n + 1; if (g.n >= g.adet) (b ??= []).push(g); } if (b) { for (const g of b) this.gorevBit(g); this.gorevAl(); } }
   ozet() { return { sure: this.t, puan: Math.round(this.puan), enIyi: Math.max(this.enIyi, Math.round(this.puan)), seviye: this.seviye, seviyeAd: SEVIYE[this.seviye].ad, yenen: this.yenen, yenenTur: { ...this.yenenTur }, altin: this.altin, inci: this.inci, gorev: this.gorevBiten, seriEn: this.seriEn, sicraEn: this.sicraEn }; }
   adim(dt, g = {}) {
-    dt = this.sonDt = Math.min(dt, 1 / 30); this.t += dt; this.adimN++; const b = this.B, k = this.kopek; k.kat = this.obur > 0 ? 1.25 : 1; k.s.boy += (SEVIYE[this.seviye].boy - k.s.boy) * um(dt, 1.6); k.adim(dt, this.bitti ? {} : g.dumen ? this.avYardimi(g) : g);
-    const boy = k.s.boy, cx = Math.cos(k.egim) * k.yon, cy = Math.sin(k.egim); this.agR = (.3 + boy * .17) * (k.hizli ? 1.22 : 1); this.bx = cx; this.by = cy; this.ag[0] = k.p[0] + cx * boy * .4; this.ag[1] = k.p[1] + cy * boy * .4; this.agizda.length = 0; this.onunde = false;
+    dt = this.sonDt = Math.min(dt, 1 / 30); this.t += dt; this.adimN++; const b = this.B, k = this.kopek; k.kat = this.obur > 0 ? 1.25 : 1; k.s.boy += (SEVIYE[this.seviye].boy - k.s.boy) * um(dt, 1.6); k.adim(dt, this.bitti ? {} : g);
+    const boy = k.s.boy, cx = Math.cos(k.egim) * k.yon, cy = Math.sin(k.egim); this.agR = (.42 + boy * .2) * (k.hizli ? 1.22 : 1); this.bx = cx; this.by = cy; this.ag[0] = k.p[0] + cx * boy * .4; this.ag[1] = k.p[1] + cy * boy * .4; this.agizda.length = 0; this.onunde = false;
     this.dokunulmaz = Math.max(0, this.dokunulmaz - dt); this.copT = Math.max(0, this.copT - dt); this.uyari = Math.max(0, this.uyari - dt);
     if (this.seri && (this.seriT -= dt) <= 0) this.seriBit(); if (this.obur > 0) { this.obur -= dt; if (this.obur <= 0) { this.obur = 0; this.ol('oburBitti'); } } else if (!this.seri) this.oburDolu = Math.max(0, this.oburDolu - dt * .012);
     for (const G of this.gruplar) { G.t -= dt; const dx = G.hx - G.x, dy = G.hy - G.y, d = Math.hypot(dx, dy); if (d > .1) { const h = Math.min(1.1, d) * dt / d; G.x += dx * h; G.y += dy * h; } if (G.t <= 0) { G.t = this.ar(4, 10); G.hx = clamp(G.x + this.ar(-9, 9), G.X[0], G.X[1]); G.hy = this.suY(G.hx, clamp(G.y + this.ar(-3, 3), G.Y[0], G.Y[1])); } }
     this.suruler(dt); const n = this.adimN, C = this.canli, kx = k.p[0], ky = k.p[1];
     for (let i = 0; i < C.length; i++) { const c = C[i]; if (!c.sag) { if ((n + i & 31) === 0 && (c.bekle -= dt * 32) <= 0) this.yerles(c, false); continue; } const dx = c.p[0] - kx, dy = c.p[1] - ky; if (dx > b.yakin || dx < -b.yakin || dy > b.yakin || dy < -b.yakin) { if ((n + i & 7) === 0) { this.canliAdim(c, dt * 8, dx, dy, 99); c.prev[0] = c.p[0]; c.prev[1] = c.p[1]; c.prev[2] = c.p[2]; } } else this.canliAdim(c, dt, dx, dy, Math.sqrt(dx * dx + dy * dy)); }
     if (!this.bitti) { this.agiz(dt); this.toplanan(dt); this.aclik(dt); } else this.cene = Math.max(0, this.cene - dt * 5);
-  }
-  // önündeki yenebilir ava doğru dümeni hafifçe kırar: oyuncu yönü verir, ısırık boşa gitmez
-  avYardimi(g) {
-    const k = this.kopek, m = Math.hypot(g.x, g.y), Y = (this.yrd ??= { x: 0, y: 0, hizlan: 0, dumen: 1 }); Y.x = g.x; Y.y = g.y; Y.hizlan = g.hizlan; if (m < .15 || !k.suda) return Y; const ux = g.x / m, uy = g.y / m, U = 3 + k.s.boy; let en = U, hx = 0, hy = 0;
-    const bak = (x, y) => { const dx = x - k.p[0], dy = y - k.p[1], d = Math.hypot(dx, dy); if (d < en && d > .5 && (dx * ux + dy * uy) / d > .72) { en = d; hx = dx / d; hy = dy / d; } };
-    for (const c of this.canli) if (c.sag && Math.abs(c.p[0] - k.p[0]) < U && this.yenir(c)) bak(c.p[0], c.p[1]);
-    for (const s of this.suru) { const K = s.kutu; if ((s.T.sv > this.seviye && this.obur <= 0) || k.p[0] < K[0] - U || k.p[0] > K[1] + U || k.p[1] < K[2] - U || k.p[1] > K[3] + U) continue; for (let i = 0; i < s.n; i++) if (s.sag[i]) bak(s.x[i], s.y[i]); }
-    if (en < U) { const w = .55 * (1 - en / U * .5); Y.x = (ux * (1 - w) + hx * w) * m; Y.y = (uy * (1 - w) + hy * w) * m; } return Y;
   }
   // ilk görevin en yakın hedefi [x, y, görev] ya da null: arayüz oku bununla yön gösterir
   gorevYeri() {
@@ -125,14 +118,16 @@ export class OburSim {
   suruler(dt) {
     const [mx, my] = this.ag, R = this.agR, G = R * 2.6, bo = this.kopek.s.boy * .4, Q = G + bo; for (const s of this.suru) {
       s.adim(dt, this.t, this.avci); const T = s.T, K = s.kutu; if (s.uzakta || this.bitti || (T.sv > this.seviye && this.obur <= 0) || mx < K[0] - Q || mx > K[1] + Q || my < K[2] - Q || my > K[3] + Q) continue;
-      for (let i = 0; i < s.n; i++) { if (!s.sag[i]) continue; let dx = s.x[i] - mx, dy = s.y[i] - my; if (dx > Q || dx < -Q || dy > Q || dy < -Q || s.z[i] > 1.3 || s.z[i] < -1.3) continue; const o = clamp(dx * this.bx + dy * this.by, -bo, 0); dx -= this.bx * o; dy -= this.by * o; const d2 = dx * dx + dy * dy; if (d2 > G * G || (o === -bo && d2 > R * R)) continue; this.onunde = true; if (d2 < R * R) this.agizda.push(s, i); else if (this.cene > .3 && d2 < R * R * 3) { const h = 3 * dt / Math.sqrt(d2); s.x[i] -= dx * h; s.y[i] -= dy * h; } }
+      for (let i = 0; i < s.n; i++) { if (!s.sag[i]) continue; let dx = s.x[i] - mx, dy = s.y[i] - my; if (dx > Q || dx < -Q || dy > Q || dy < -Q) continue; const o = clamp(dx * this.bx + dy * this.by, -bo, 0); dx -= this.bx * o; dy -= this.by * o; const d2 = dx * dx + dy * dy; if (d2 > G * G || (o === -bo && d2 > R * R)) continue; this.onunde = true; if (d2 < R * R) this.agizda.push(s, i); else if (this.cene > .3 && d2 < R * R * 3) { const h = 5 * dt / Math.sqrt(d2); s.x[i] -= dx * h; s.y[i] -= dy * h; } }
     }
   }
   // çene: önünde av varken açılır, av ağza (burundan gövde ortasına uzanan bölgeye) girince kapanıp yutar
   agiz(dt) {
     if (this.kapan > 0) { this.kapan -= dt; this.cene = Math.max(0, this.cene - dt * 12); return; } this.cene = this.onunde ? Math.min(1, this.cene + dt * 9) : Math.max(0, this.cene - dt * 5); const A = this.agizda; if (!A.length || this.cene < .55) return; this.kapan = .12;
-    for (let k = 0; k < A.length; k += 2) { const o = A[k], i = A[k + 1]; if (i >= 0) { o.sil(i); this.ye({ tur: o.tur, T: o.T, suru: o, i, p: [o.x[i], o.y[i], o.z[i]], boy: o.boyu[i] }, o.T); } else if (o.sag) if (o.T.dav === 'insan') this.simit(o); else { this.sil(o); this.ye(o); } }
+    for (let k = 0; k < A.length; k += 2) { const o = A[k], i = A[k + 1]; if (i >= 0) { o.sil(i); this.ye({ tur: o.tur, T: o.T, suru: o, i, p: [o.x[i], o.y[i], o.z[i]], boy: o.boyu[i] }, o.T); } else if (o.sag) if (o.T.dav === 'insan') this.insanYe ? this.yut(o) : this.simit(o); else { this.sil(o); this.ye(o); } }
   }
+  // insanYenir: bütün yutulur (kan yok), bir süre sonra yerine yenisi gelir
+  yut(c) { this.sil(c); this.ye(c); this.ol('yuttu', { c }); }
   simit(c) { c.hal = 'kaciyor'; c.korku = 1; c.v[1] = 2; c.sure = 0; this.ye(c); this.ol('simit', { c, yiyecek: c.yiyecek }); }
   toplanan(dt) {
     const [mx, my] = this.ag, k = this.kopek, R = this.agR + .45, kx = k.p[0], ky = k.p[1], uz = this.B.dogUzak;
@@ -145,7 +140,7 @@ export class OburSim {
   altinAl(o) { this.altin++; this.puan += 5; this.ol('altin', { x: o.x, y: o.y, n: this.altin }); }
   // hedefe yumuşak yönelme
   yuz(c, x, y, hiz, k, dt) { const dx = x - c.p[0], dy = y - c.p[1], d = Math.hypot(dx, dy) + 1e-4, h = Math.min(hiz, d * 2) / d, a = um(dt, k); c.v[0] += (dx * h - c.v[0]) * a; c.v[1] += (dy * h - c.v[1]) * a; }
-  kac(c, dx, dy, d, dt, duz = false) { const T = c.T; if (c.hal !== 'kacar') { c.hal = 'kacar'; c.faz += 1; } if (d < this.agR + this.kopek.s.boy * .5 + .8) c.yakin = true; c.nefes = Math.max(0, c.nefes - dt / 1.8); const h = lerp(T.hiz * 1.5, T.kacHiz, c.nefes), yan = Math.sin(c.tint * 40 + c.t * 1.7) * .5, a = um(dt, 7), nx = dx / d - dy / d * yan, ny = duz ? 0 : dy / d + dx / d * yan; c.v[0] += (nx * h - c.v[0]) * a; c.v[1] += (ny * h - c.v[1]) * a; }
+  kac(c, dx, dy, d, dt, duz = false) { const T = c.T; if (c.hal !== 'kacar') { c.hal = 'kacar'; c.faz += 1; } if (d < this.agR + this.kopek.s.boy * .5 + .8) c.yakin = true; c.nefes = Math.max(0, c.nefes - dt / 1.8); const h = lerp(T.hiz * 1.5, T.kacHiz, c.nefes) * (this.zorluk === 'kolay' ? .8 : 1), yan = Math.sin(c.tint * 40 + c.t * 1.7) * .5, a = um(dt, 7), nx = dx / d - dy / d * yan, ny = duz ? 0 : dy / d + dx / d * yan; c.v[0] += (nx * h - c.v[0]) * a; c.v[1] += (ny * h - c.v[1]) * a; }
   sakin(c) { if (c.hal === 'kacar') { c.hal = 'gezer'; if (c.yakin) { c.yakin = false; this.ol('kacti', { c }); } c.ev[0] = clamp(c.p[0], c.X[0], c.X[1]); } }
   gez(c, dt, r = 6, ry = 2) { const T = c.T; c.nefes = Math.min(1, c.nefes + dt / 5); if (c.G) return this.yuz(c, c.G.x + c.ox + Math.sin(c.t * .7 + c.tint * 9) * .5, c.G.y + c.oy + Math.sin(c.t * .9 + c.tint * 20) * .3, T.hiz * 1.4, 1.6, dt); if ((c.sure -= dt) <= 0) { c.sure = this.ar(3, 7); c.hx = clamp(c.ev[0] + this.ar(-r, r), c.X[0], c.X[1]); c.hy = clamp(c.ev[1] + this.ar(-ry, ry), c.alt, Math.max(c.alt, c.ust)); } this.yuz(c, c.hx, c.hy, T.hiz, 1.4, dt); }
   canliAdim(c, dt, dx, dy, d) {
@@ -161,9 +156,9 @@ export class OburSim {
   // köpeğin gövdesine (burundan kuyruğa doğru parçası) uzaklık
   govdeye(c) { const k = this.kopek, b = k.s.boy * .36, dx = c.p[0] - k.p[0], dy = c.p[1] - k.p[1], a = clamp(dx * this.bx + dy * this.by, -b, b); return Math.hypot(dx - this.bx * a, dy - this.by * a) - k.s.boy * .13; }
   temas(c, T, d) {
-    if (c.p[2] > 1.3 || c.p[2] < -1.3) return; const R = this.agR, r = c.boy * .32, dx = c.p[0] - this.ag[0], dy = c.p[1] - this.ag[1], q = Math.hypot(dx, dy) - r;
+    if (c.p[2] > 3 || c.p[2] < -3) return; const R = this.agR, r = c.boy * .32, dx = c.p[0] - this.ag[0], dy = c.p[1] - this.ag[1], q = Math.hypot(dx, dy) - r;
     if (T.cop) { if (q < R * .75 && !this.copT && !this.obur) { this.copT = this.B.copAralik; this.sil(c); this.tokluk = this.zorluk === 'kolay' ? Math.max(Math.min(this.tokluk, .06), this.tokluk + T.tok) : Math.max(0, this.tokluk + T.tok); this.seriBit(); this.ol('cop', { c }); } return; }
-    if (this.yenir(c)) { const bo = this.kopek.s.boy * .4, o = clamp(dx * this.bx + dy * this.by, -bo, 0), ex = dx - this.bx * o, ey = dy - this.by * o, e = Math.hypot(ex, ey), u = e - r; if (u < R * 2.6 && (o > -bo || u < R)) { this.onunde = true; if (u < R) this.agizda.push(c, -1); else if (this.cene > .3 && u < R * 1.8) { const h = 2.5 * this.sonDt / e; c.p[0] -= ex * h; c.p[1] -= ey * h; } } return; }
+    if (this.yenir(c)) { const bo = this.kopek.s.boy * .4, o = clamp(dx * this.bx + dy * this.by, -bo, 0), ex = dx - this.bx * o, ey = dy - this.by * o, e = Math.hypot(ex, ey), u = e - r; if (u < R * 2.6 && (o > -bo || u < R)) { this.onunde = true; if (u < R) this.agizda.push(c, -1); else if (this.cene > .3 && u < R * 1.8) { const h = 4.5 * this.sonDt / e; c.p[0] -= ex * h; c.p[1] -= ey * h; } } return; }
     if (T.dost || T.dav === 'insan') return; if (d > this.kopek.s.boy * .6 + c.boy + .5) return; const g = this.govdeye(c); if (T.aci || (c.tur === 'balon' && c.ek > .6)) { if (g < c.boy * (T.aci ? .4 : .3 + .3 * c.ek)) this.acit(c.tur, c.p[0], c.p[1]); } else if (q < R * .8 && !this.uyari) { this.uyari = 2.5; this.ol('yenmez', { c, sv: T.sv }); }
   }
 }

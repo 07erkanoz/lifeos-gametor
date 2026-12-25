@@ -20,19 +20,33 @@ def doldur(z):
     for c, w in L[-2::-1]: u = f.repeat(2, 0).repeat(2, 1); u = (u + np.roll(u, 1, 0) + np.roll(u, 1, 1) + np.roll(u, (1, 1), (0, 1))) / 4; f = np.where(w > .01, c / np.maximum(w, 1e-4), u)
     return dict(vis=z['vis'], amb=np.where(m > 0, a, f * .55))
 def load(p, ch=4): return np.asarray(Image.open(p).convert('RGBA'), np.float32)[::-1, :, :ch] / 255   # satır 0 = v 0
-def hdr_gok(G):
-    """Haritasız oyunun fotoğraf göğü: blender/gok/<resim>.hdr (Radiance) okunur, resimdeki güneş G['gunes'] (oyun uzayı x, y, z) yönüne döndürülür. boy: enine piksel"""
-    d = open(os.path.join(yol.PROJE, 'blender', 'gok', G['resim'] + '.hdr'), 'rb').read(); i = d.index(b'\n\n') + 2; j = d.index(b'\n', i); q = d[i:j].split(); H, W = int(q[1]), int(q[3]); i = j + 1; o = np.empty((H, W, 4), np.uint8); D = np.frombuffer(d, np.uint8)
-    for y in range(H):
-        i += 4
+def hdr_oku(f, alt=(-90, 90)):
+    """Radiance .hdr -> (h, w, 3) doğrusal; satır 0 = aşağı. alt: yalnız bu yükseklik aralığı (derece) açılır, büyük resim belleği doldurmaz"""
+    d = open(f, 'rb').read(); i = d.index(b'\n\n') + 2; j = d.index(b'\n', i); q = d[i:j].split(); H, W = int(q[1]), int(q[3]); i = j + 1; D = np.frombuffer(d, np.uint8); y0 = max(0, int((90 - alt[1]) / 180 * H)); y1 = min(H, int(round((90 - alt[0]) / 180 * H))); o = np.empty((y1 - y0, W, 4), np.uint8)
+    for y in range(y1):
+        i += 4; al = y >= y0
         for c in range(4):
             x = 0
             while x < W:
                 n = d[i]; i += 1
-                if n > 128: o[y, x:x + n - 128, c] = d[i]; x += n - 128; i += 1
-                else: o[y, x:x + n, c] = D[i:i + n]; x += n; i += n
-    f = o[..., :3].astype(np.float32) * np.exp2(o[..., 3:].astype(np.float32) - 136); k = max(1, W // G.get('boy', 4096)); f = f[:H // k * k, :W // k * k].reshape(H // k, k, W // k, k, 3).mean((1, 3))[::-1]   # satır 0 = aşağı
-    h, w = f.shape[:2]; L = f.mean(-1).reshape(h // 8, 8, w // 8, 8).mean((1, 3)); a, b = np.unravel_index(L.argmax(), L.shape); g = G.get('gunes', (-.5, .7, .4)); hedef = (.5 + math.atan2(g[2], g[0]) / (2 * math.pi)) * w; f = np.roll(f[:, ::-1], 0, 1); b = w - (b * 8 + 4); print('GOK', G['resim'], w, 'güneş yüksekliği', round((a * 8 / h - .5) * 180)); return np.minimum(np.roll(f, int(hedef - b), 1) * G.get('guc', 1.), 12.)
+                if n > 128:
+                    n -= 128
+                    if al: o[y - y0, x:x + n, c] = d[i]
+                    i += 1
+                else:
+                    if al: o[y - y0, x:x + n, c] = D[i:i + n]
+                    i += n
+                x += n
+    return (o[..., :3].astype(np.float32) * np.exp2(o[..., 3:].astype(np.float32) - 136))[::-1]
+def hdr_gok(G):
+    """Haritasız oyunun fotoğraf göğü: blender/gok/<resim>.hdr okunur, resimdeki güneş G['gunes'] (oyun uzayı x, y, z) yönüne döndürülür. boy: enine piksel"""
+    f = hdr_oku(os.path.join(yol.PROJE, 'blender', 'gok', G['resim'] + '.hdr')); W = f.shape[1]; H = f.shape[0]; k = max(1, W // G.get('boy', 4096)); f = f[:H // k * k, :W // k * k].reshape(H // k, k, W // k, k, 3).mean((1, 3))
+    h, w = f.shape[:2]; L = f.mean(-1).reshape(h // 8, 8, w // 8, 8).mean((1, 3)); a, b = np.unravel_index(L.argmax(), L.shape); g = G.get('gunes', (-.5, .7, .4)); hedef = (.5 + math.atan2(g[2], g[0]) / (2 * math.pi)) * w; b = w - (b * 8 + 4); G['_kay'] = (int(hedef - b)) / w; print('GOK', G['resim'], w, 'güneş yüksekliği', round((a * 8 / h - .5) * 180)); return np.minimum(np.roll(f[:, ::-1], int(hedef - b), 1) * G.get('guc', 1.), 12.)
+def gok_dilim(G):
+    """Kameranın baktığı gök parçası ayrı ve keskin: G['dilim'] = dict(resim, yon=-90, en=110, alt=(0, 60), olcek=1.5, boy=(4096, 2048), canli=1.2, karsit=1.1). olcek: dar açılı kameraya gökten daha geniş parça sığdırır (bulutlar uzaklaşır, keskinleşir). hdr_gok'tan sonra çağrılır, aynı dönüşle hizalıdır"""
+    D = G['dilim']; a0, a1 = D.get('alt', (0, 60)); f = hdr_oku(os.path.join(yol.PROJE, 'blender', 'gok', D.get('resim', G['resim']) + '.hdr'), (a0, a1))[:, ::-1]; W = f.shape[1]; en = D.get('en', 110); c = (.5 + D.get('yon', -90) / 360 - G['_kay']) * W; n = int(round(en / 360 * W)); X = (np.arange(n) + int(round(c - n / 2))) % W; f = f[:, X] * G.get('guc', 1.)
+    w, h = D.get('boy', (4096, 2048)); f = np.dstack([np.asarray(Image.fromarray(np.ascontiguousarray(f[..., i])).resize((w, h), Image.LANCZOS)) for i in range(3)]); f = np.maximum(f, 0); mor = np.clip((f[..., 2] - f[..., 0]) / np.maximum(f[..., 2], 1e-4), 0, 1)[..., None] * D.get('mor', .3); f = f * (1 + mor * np.array([-.7, .22, .05], np.float32))   # fotoğraf makinesinin mora kaçan mavisi gök mavisine
+    y = (f @ np.array([.2126, .7152, .0722], np.float32))[..., None]; f = np.maximum(y + (f - y) * D.get('canli', 1.), 0) * (np.maximum(y, 1e-4) / .8) ** (D.get('karsit', 1.) - 1); o = D.get('olcek', 1.5); return f, dict(gok=[math.radians(D.get('yon', -90)), math.radians(en / o), math.radians(D.get('taban', 0)), math.radians((a1 - a0) / o)])
 def mips(a, srgb, minsz=1, cov=None):
     """a: (h,w,4) 0..1; srgb ise rgb doğrusal uzayda ortalanır; cov: alfa kapsama koruması eşiği"""
     out = [a]; b = a.copy()
@@ -59,7 +73,7 @@ def zeminler(T):
         if fm:
             for k in 'an': encode('ground_' + k, [mips(a, k == 'a')[1] for a in A[k]] if kucuk else A[k], k == 'a', '6x6')
     FMT = F
-def encode(name, layers, srgb, block, cov=None, minsz=1, rgb=False):
+def encode(name, layers, srgb, block, cov=None, minsz=1, rgb=False, ek={}):
     """layers: dizi katmanları listesi. .tex kabı: 'YTEX' + u32 başlık boyu + JSON + mip verileri"""
     M = [mips(a if a.shape[2] == 4 else np.dstack([a, np.ones(a.shape[:2], np.float32)]), srgb, minsz, cov) for a in layers]; n = len(M[0]); td = tempfile.mkdtemp(dir=WORK)
     def job(t):
@@ -70,13 +84,13 @@ def encode(name, layers, srgb, block, cov=None, minsz=1, rgb=False):
             else: p = f + '.png'
             if 'etc2' in FMT: r['etc2'] = enc_pak(p, 'etc2_rgba', f, srgb)
             if 'bc7' in FMT: r['bc7'] = enc_pak(p, 'bc7', f, srgb)
-        if 'webp' in FMT and m == 0: Image.fromarray(a).save(f + '.webp', quality=96 if name == 'env' else 86, method=3, exact=True, alpha_quality=100); r['webp'] = open(f + '.webp', 'rb').read()   # alpha_quality < 100 büyük atlasta alfayı bozuyor
+        if 'webp' in FMT and m == 0: Image.fromarray(a).save(f + '.webp', quality=96 if name in ('env', 'gokd') else 86, method=3, exact=True, alpha_quality=100); r['webp'] = open(f + '.webp', 'rb').read()   # alpha_quality < 100 büyük atlasta alfayı bozuyor
         return r
     ts = [(l, m) for m in range(n) for l in range(len(layers))]
     with ThreadPoolExecutor(J) as ex: res = list(ex.map(job, ts))
     h, w = layers[0].shape[:2]
     for fm in FMT:
-        parts = [r[fm] for r in res if fm in r]; hd = json.dumps(dict(w=w, h=h, layers=len(layers), mips=n if fm != 'webp' else 1, fmt=fm, block=block, srgb=srgb, sizes=[len(p) for p in parts])).encode(); hd += b' ' * (-(len(hd) + 8) % 16)
+        parts = [r[fm] for r in res if fm in r]; hd = json.dumps(dict(w=w, h=h, layers=len(layers), mips=n if fm != 'webp' else 1, fmt=fm, block=block, srgb=srgb, sizes=[len(p) for p in parts], **ek)).encode(); hd += b' ' * (-(len(hd) + 8) % 16)
         os.makedirs(f'{OUT}/{fm}', exist_ok=True); open(f'{OUT}/{fm}/{name}.tex', 'wb').write(b'YTEX' + struct.pack('<I', len(hd)) + hd + b''.join(parts))
     shutil.rmtree(td); print('TEX', name, w, h, {fm: os.path.getsize(f'{OUT}/{fm}/{name}.tex') // 1024 for fm in FMT}, 'KB', flush=True)
 
@@ -124,6 +138,7 @@ if 'shared' in what:
     encode('foliage_a', [f], True, '5x5', cov=.45, minsz=8); fn = load(bul('tiles/foliage_nra.png')); encode('foliage_n', [fn], False, '6x6', minsz=8); encode('table', [load(bul(f"tiles/{T[0] if AY.get('dunya') == 'acik' else 'table'}_albedo.png"))[..., :3]], True, '8x8')
     gk = AY.get('gok', {}); e = hdr_gok(gk) if not HARITALAR and gk.get('resim') else np.full((256, 512, 3), .5, np.float32) if not HARITALAR and not os.path.exists(bul('env.npy')) else np.load(bul('env.npy')).astype(np.float32);   # haritasız dünya göğünü oyunda çizer
     encode('env', [np.sqrt(np.clip(e / 12, 0, 1))], False, '6x6', minsz=8)
+    if gk.get('dilim') and gk.get('resim'): f, k = gok_dilim(gk); encode('gokd', [np.sqrt(np.clip(f / 4, 0, 1))], False, '5x5', minsz=8, ek=k)
     G = {n: [*R[n], dict(json.load(open(bul(f'assets/{n}.json'))))] for n in R}; geo = {}; blob = b''
     def add(k, a):
         global blob; geo[k] = [len(blob), a.dtype.str, list(a.shape)]; blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4)

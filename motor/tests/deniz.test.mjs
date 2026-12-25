@@ -68,6 +68,11 @@ test('Dümen: küçük eğim yatay sayılır, hızlanmadan yüzeyden fırlamaz, 
   const b = new Yuzucu(duz()); b.yer(0, -10); kos(240, () => b.adim(DT, { x: .98, y: .15, dumen: 1 })); assert.ok(Math.abs(b.p[1] + 10) < .6, 'düz ' + b.p[1]); kos(600, () => { b.adim(DT, { x: .8, y: .6, dumen: 1 }); assert.ok(b.suda, 'suda kalır'); });
   let hav = 0; b.yer(0, -8); kos(300, () => { b.adim(DT, { x: .7, y: .7, dumen: 1, hizlan: 1 }); hav += !b.suda; }); assert.ok(hav > 20, 'fırlar ' + hav); b.yer(0, -10); kos(60, () => b.adim(DT, { x: 0, y: -1, dumen: 1 })); assert.ok(b.egim < -.4); kos(180, () => b.adim(DT, { dumen: 1 })); assert.ok(Math.abs(b.egim) < .25, 'yatay ' + b.egim);
 });
-test('Av yardımı öndeki ava kırar, arkadakine kırmaz; görev oku hedefi bulur', () => {
-  const s = kucuk({ canlilar: [{ tur: 'cerrah', adet: 1, x: [3, 4], y: [-9, -9] }], sandiklar: [[60, -12]], gorevler: [{ tur: 'sandik' }] }), c = s.canli[0]; koy(s, c, 3, 1); assert.ok(s.avYardimi({ x: 1, y: 0 }).y > .05); koy(s, c, -3, 1); assert.equal(s.avYardimi({ x: 1, y: 0 }).y, 0); assert.equal(s.gorevYeri()[0], 60);
+test('Dümen parmağı izler: çevre av doluyken yön sapmaz; görev oku hedefi bulur', () => {
+  const s = kucuk({ canlilar: [{ tur: 'cerrah', adet: 60, x: [-30, 30], y: [-16, -4] }], sandiklar: [[60, -12]], gorevler: [{ tur: 'sandik' }] }); assert.equal(s.gorevYeri()[0], 60);
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, -.7], [-.7, .7]]) { s.kopek.yer(0, -10); kos(48, () => s.adim(DT, { x, y, dumen: 1 })); const [a, b] = s.kopek.v, h = Math.hypot(a, b); assert.ok((a * x + b * y) / h / Math.hypot(x, y) > .97, [x, y, a, b].join()); }
+});
+test('Üstünden geçilen her yem yenir (arkadaki de); insanYenir açıkken yüzücü yutulur ve yenisi gelir', () => {
+  for (const z of [-2.4, -1.5, 0, 1.1]) { const s = kucuk({ canlilar: [{ tur: 'cerrah', adet: 1, x: [-90, 90], y: [-12, -8] }] }), c = s.canli[0]; koy(s, c, 3.2); c.p[2] = c.zev = z; kos(240, () => s.adim(DT, { x: 1, dumen: 1, hizlan: 1 })); assert.equal(s.var('yedi').length, 1, 'z ' + z); }
+  const s = kucuk({ insanlar: [{ x: 3 }], baslangic: [0, -1] }); s.insanYe = true; kos(120, () => s.adim(DT, { x: 1, y: .1 })); assert.equal(s.var('yuttu').length, 1); assert.equal(s.var('simit').length, 0); const c = s.canli[0]; assert.ok(!c.sag); s.kopek.yer(80, -10); kos(120 * 40, () => { s.tokluk = 1; s.adim(DT, {}); }); assert.ok(c.sag && c.hal === 'yuzer');
 });

@@ -1,6 +1,7 @@
 #ifdef GOLGE
 void main(){}
 #else
+#define KALIN .35 // canlılar ve eşya zeminden öne çıksın
 #include "deniz.glsl"
 in vec3 vP; in vec3 vN; in vec2 vUV; in float vD; flat in vec4 vR; layout(location=0) out vec4 o; uniform sampler2D tA, tN; uniform float uTen;
 void main(){ vec4 a = texture(tA,vUV), t = texture(tN,vUV);

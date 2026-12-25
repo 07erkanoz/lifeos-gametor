@@ -21,7 +21,15 @@ vec3 tonDenge(vec3 renk) {
   kazanc *= (min(tepe,.8)+fazla/(1.+.25*fazla))/max(tepe,1e-7);
   return renk*mix(1.,kazanc,uL.y);
 }
+#ifdef SUALTI
+uniform vec4 uSu; // su çizgisinin ekrandaki yeri, eğimi, kırılma dalgası (piksel oranı), kenar koyuluğu
+#endif
 void main(){ vec2 uv = vUV;
+#ifdef SUALTI
+  // su altında görüntü hafifçe dalgalanır ve kenarlara doğru koyulaşır
+  float sa = smoothstep(0.,.12,uSu.x+uSu.y*(uv.x-.5)-uv.y); float st = uG.y;
+  uv += sa*uSu.z*vec2(sin(uv.y*21.+st*1.795)+.6*sin(uv.y*47.-uv.x*13.-st*2.693),.7*sin(uv.x*17.+uv.y*9.+st*1.795));
+#endif
 #ifdef FXAA
   vec4 m = texture(tC,uv); vec3 lw = vec3(.3,.59,.11); float M = dot(min(m.rgb,4.),lw), a = dot(min(T(uv+uPx*vec2(-1,-1)),4.),lw), b = dot(min(T(uv+uPx*vec2(1,-1)),4.),lw), c = dot(min(T(uv+uPx*vec2(-1,1)),4.),lw), d = dot(min(T(uv+uPx*vec2(1,1)),4.),lw); vec2 dir = vec2(-((a+b)-(c+d)),(a+c)-(b+d)); float rd = max((a+b+c+d)*.03,.008); dir = clamp(dir/(min(abs(dir.x),abs(dir.y))+rd),-8.,8.)*uPx; vec3 A = .5*(T(uv+dir*(-1./6.))+T(uv+dir*(1./6.))); vec3 B = A*.5+.25*(T(uv-dir*.5)+T(uv+dir*.5)); float lb = dot(min(B,4.),lw); vec3 col = (lb<min(M,min(min(a,b),min(c,d)))||lb>max(M,max(max(a,b),max(c,d))))?A:B;
 #else
@@ -43,6 +51,9 @@ void main(){ vec2 uv = vUV;
 #endif
   col += texture(tB,uv).rgb*.085; col *= uG.x*(uPoz>.5 ? texelFetch(tE,ivec2(0),0).r : 1.); col *= mix(vec3(1.),vec3(1.06,1.,.90),uL.x);
   vec2 q = uv-.5; col *= 1.-dot(q,q)*uG.z;
+#ifdef SUALTI
+  col *= mix(vec3(1.),vec3(.45,.72,.86),sa*uSu.w*smoothstep(.10,.62,dot(q,q)));
+#endif
   col = tonDenge(max(col,0.));
 #ifdef AGX
   col = agx(col*1.42);

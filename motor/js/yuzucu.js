@@ -3,7 +3,7 @@
 // dunya: { taban(x), su(x, t), x0, x1, engeller?: [{ x, y, r }], akinti?(x, y, t) → [vx, vy] }
 // Çizim: gövdeyi `donuk` ile y ekseninde (1 sağa, -1 sola bakar), `egim` ile burnundan yukarı döndür; prev ile p arasında ara değer al. `aci` hız yönüdür, yön değişirken sıçrar.
 import { clamp, lerp } from './math.js';
-export const YUZUCU = { boy: 2, hiz: 9, hizliKat: 1.55, ivme: 27, atik: 1, donus: 9, sicrama: 3.5, suzul: .55, yuzdur: .35, dolum: 3.6, bosalim: 4.5 };
+export const YUZUCU = { boy: 2, hiz: 9, hizliKat: 1.55, ivme: 40, atik: 1, donus: 9, sicrama: 3.5, suzul: .55, yuzdur: .35, dolum: 3.6, bosalim: 4.5 };
 export class Yuzucu {
   // hiz: normal azami hız (m/sn), sicrama: o hızla dik çıkınca yükseklik (yerçekimi bundan bulunur), atik: yön değiştirme çevikliği, yuzdur: girdisizken yükselme (m/sn², eksi olabilir)
   constructor(dunya, s = {}) { this.w = dunya; this.s = { ...YUZUCU, ...s }; this.L_ = []; this.kat = 1; this.n_ = [0, 1]; this.yer(0, -5); }
@@ -30,8 +30,8 @@ export class Yuzucu {
         const ex = v[0] - ux * boyuna, ey = v[1] - uy * boyuna; v[0] += ux * a - ex * ke; v[1] += uy * a - ey * ke;
       } else { const cx = Math.cos(this.aci), cy = Math.sin(this.aci), b = v[0] * cx + v[1] * cy, kb = Math.exp(-dt * s.suzul), ke = Math.exp(-dt * 3.2), ex = v[0] - cx * b, ey = v[1] - cy * b; v[0] = cx * b * kb + ex * ke; v[1] = (cy * b * kb + ey * ke) * Math.exp(-dt * 1.8) + s.yuzdur * dt; }   // bırakınca dikey hız çabuk söner, yatay süzülür
     } else v[1] -= this.g * dt;
-    // yüzeye ve tabana yaklaşırken dikey hız yumuşar; havaya ancak hızlanarak ya da dik çıkarak fırlar
-    if (this.suda) { if (v[1] > 0 && !this.hizli && !(iy > .8)) v[1] = Math.min(v[1], Math.max(0, w.su(p[0], this.t) - s.boy * .1 - p[1]) * 4 + .4); else if (v[1] < 0) v[1] = Math.max(v[1], -Math.max(0, p[1] - w.taban(p[0]) - s.boy * .16) * 5 - 1.2); }
+    // yüzeye ve tabana yaklaşırken dikey hız yumuşar; dümenle yalnız hızlanırken havaya fırlar
+    if (this.suda) { if (v[1] > 0 && !this.hizli && (i.dumen || !(iy > .8))) v[1] = Math.min(v[1], Math.max(0, w.su(p[0], this.t) - s.boy * .1 - p[1]) * 4 + .4); else if (v[1] < 0) v[1] = Math.max(v[1], -Math.max(0, p[1] - w.taban(p[0]) - s.boy * .16) * 5 - 1.2); }
     p[0] += v[0] * dt; p[1] += v[1] * dt;
     if (this.suda && w.akinti) { const a = w.akinti(p[0], p[1], this.t); if (a) { p[0] += a[0] * dt; p[1] += a[1] * dt; } }
     if (p[0] < w.x0 + s.boy) { p[0] = w.x0 + s.boy; v[0] = Math.max(0, v[0]); } else if (p[0] > w.x1 - s.boy) { p[0] = w.x1 - s.boy; v[0] = Math.min(0, v[0]); }
