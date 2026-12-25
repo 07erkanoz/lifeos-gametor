@@ -4,3 +4,5 @@ export { IsikHacmi } from './isikhacmi.js'; export { Agaclar } from './agac.js';
 export { Bolum, Ag, TEMA, TEMA_HAVA, YUZEY, tasOrgu, iskele, sutun, kemer, galeri, sarkik, serp } from './bolum.js'; export { SahneCizici, SAHNE_KADEME, SIS, ORTAM, Serit } from './sahneciz.js'; export { Platformcu, PLATFORMCU, Sandik, Bekci, BEKCI, SahneKamera } from './platformcu.js';
 export { Takilar } from './takilar.js'; export { platformOyunu, PlatformOyunu } from './platform.js'; export { sesPaketi } from './sesler.js';
 export { PlatformSim, platformDenetle, OyunDurumu, Nesne, kurallariBagla, Cevre, konide, duyulur } from './platformSim.js';
+export { maceraOyunu, MaceraOyunu, MACERA_MODEL } from './macera.js'; export { MaceraSim, MACERACI, DUSMAN } from './maceraSim.js'; export { DogaSes } from './dogases.js';
+export { DUSMAN_CIZ, dusmanCiz } from './maceraDusman.js';

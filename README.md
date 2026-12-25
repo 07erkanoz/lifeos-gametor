@@ -10,6 +10,7 @@ GameTor is not a wrapper around Unity, Unreal or Godot. The renderer, physics, i
 
 | | |
 |---|---|
+| ![Çınar](docs/img/cinar.jpg) **Çınar**: side-scrolling forest adventure told with story cards. Question crates, seven kinds of enemies, checkpoints. One recipe file and one level file. | |
 | ![Zemberek](docs/img/zemberek.jpg) **Zemberek**: 3D platformer. Moving platforms, double jump, springs. | ![Fener Yolu](docs/img/fener-yolu.jpg) **Fener Yolu**: 2.5D side-scroller. Plays on one line, drawn in full 3D. |
 | ![Böcek Avı](docs/img/bocek-avi.jpg) **Böcek Avı**: first-person shooter. Waves of wind-up bugs, crates you can knock over. | ![Gülle](docs/img/gulle.jpg) **Gülle**: physics demolition in an open desert. Hinges, ropes, stacks. |
 | ![Şehir](docs/img/sehir.jpg) **Şehir**: open-world city built from a plan at start-up. Traffic, pedestrians, weather, day and night. | ![Karakol](docs/img/karakol.jpg) **Karakol**: first-person shooter with skinned soldiers and scanned weapons. |

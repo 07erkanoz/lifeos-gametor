@@ -3,6 +3,7 @@ import * as M from './math.js';
 const V = (o) => ({ name: '', sun: 1, amb: 1, cloud: 0, rain: 0, wet: 0, fog: .001, fogC: [1.5, 1.35, 1.05], wind: .5, motes: 1, exp: .36, warm: .5, sunC: [1, 1, 1], ambC: [1, 1, 1], glow: 1.6, hl: 0, ...o });
 export const WEATHER = {
   gunes: V({ name: 'Güneşli', wind: .55 }),
+  orman: V({ name: 'Orman', wind: .45, fog: .016, fogC: [.62, .80, .40], amb: 1.15, exp: .38 }),   // yaprak altı: uzak gövdeler açık yeşil pusta erir; yandan bakışta sahne sisBas ile pusu oyun hattının arkasından başlatır
   bulut: V({ name: 'Bulutlu', sun: .10, cloud: .8, wet: .12, fog: .0035, fogC: [.72, .78, .82], wind: 1.0, motes: .1, exp: .60, warm: .1, sunC: [.9, .97, 1.1], ambC: [.92, 1, 1.1], glow: 1.8 }),
   yagmur: V({ name: 'Yağmurlu', sun: .04, amb: .72, cloud: 1, rain: 1, wet: 1, fog: .0075, fogC: [.42, .49, .53], wind: 1.5, motes: 0, exp: .78, warm: -.2, sunC: [.8, .95, 1.1], ambC: [.86, 1, 1.12], glow: 2.6, hl: .8 }),
   sis: V({ name: 'Sisli sabah', sun: .22, amb: .85, cloud: .5, wet: .45, fog: .015, fogC: [.72, .76, .74], wind: .25, motes: .3, exp: .60, warm: .15, sunC: [1.1, 1, .85], ambC: [.97, 1, 1.05], glow: 2.6, hl: .7 }),

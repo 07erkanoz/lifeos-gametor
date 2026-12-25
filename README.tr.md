@@ -15,7 +15,7 @@ npm run apk                        # build/ altında imzalı APK
 Ayrıntılar: [Mimari](docs/mimari.md) · [Varlık üretimi](docs/varlik-uretimi.md) · [Test ve performans](docs/test-ve-performans.md)
 
 ## LifeOS GameTor
-Aynı motorla yapılmış örnekler: `ornekler/zemberek` (3B platform), `ornekler/fener-yolu` (2.5B platform), `ornekler/bocek-avi` (birinci şahıs), `ornekler/gulle` (fizik, açık çöl). Yeni oyun: `npx gametor yeni <klasör> "<ad>"`. Rehber ve yapay zekâ araçları: [motor/AGENTS.md](motor/AGENTS.md), MCP sunucusu `.mcp.json`.
+Aynı motorla yapılmış örnekler: `ornekler/cinar` (ormanda hikâyeli macera), `ornekler/zemberek` (3B platform), `ornekler/fener-yolu` (2.5B platform), `ornekler/bocek-avi` (birinci şahıs), `ornekler/gulle` (fizik, açık çöl). Yeni oyun: `npx gametor yeni <klasör> "<ad>"`. Rehber ve yapay zekâ araçları: [motor/AGENTS.md](motor/AGENTS.md), MCP sunucusu `.mcp.json`.
 
 Lisans: [MIT](LICENSE) · [English](README.md)
 

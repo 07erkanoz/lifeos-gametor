@@ -25,6 +25,7 @@ MCP yoksa aynı işler: `npx gametor denetle | dene senaryo.json | varlik | hari
 | Oyun türü | Parçalar | Örnek |
 |---|---|---|
 | Platform | Character, Mover, OrbitCamera | `ornekler/zemberek` |
+| Macera (Mario tarzı, ormanda) | maceraOyunu | `ornekler/cinar` |
 | 2.5B yandan bakış | Character `lane`, SideCamera, Body `lock: 'plane'` | `ornekler/fener-yolu` |
 | Birinci şahıs | Character, FirstPerson, raycast, Entities | `ornekler/bocek-avi` |
 | Araç | Vehicle, ChaseCamera, world.route, minimap | kök `src/main.js` |
@@ -66,6 +67,9 @@ fiz.joint({ type: 'hinge', a: 'kapi', at: [0, 1, 0], axis: [0, 1, 0], limit: [-1
  {"birak": true, "olc": "__g.me.p", "kare": "zipladi"}, {"olunca": "__g.state === 'res'", "enfazla": 20}]
 ```
 `girdi` bırakılana dek basılı kalır. `kur` sahneyi hazırlayan JS'dir (`__g.sh`, `__g.app` ve `expose` alanları). `bekle_deger` ile beklenen değeri yaz; tutmazsa `hatalar`a düşer. `dokunmatik: true, w: 412, h: 915` telefon düzenidir.
+
+### Telefonda hız ölçmek
+`gametor telefon [--kur] [--q "bench=1&q=high"]`: altı durakta kare hızı. Yeniden kurmadan denemek için sorguya ekle: `nogov&olcek=1` (çözünürlük sabit), `sn=2.5` (durak süresi), `t.<alan>=<değer>` (kademe alanı: `t.ms`, `t.refl`, `t.moss`, `t.px`...). Isınan telefon %20-30 yavaşlar: karşılaştırmada ilk ayarı sonda bir daha ölç. Otomatik ayar 60-72 kare/sn'yi tutmak için çözünürlüğü indirip çıkarır.
 
 ## Yapma
 - `motor/` içini tek oyun için değiştirme; oyuna özgü olanı oyunda tut.
@@ -118,6 +122,23 @@ platformOyunu({
 - Takılar (`Takilar`): `orgu` (boğum dizilen ip), `serit` (atkı, flama), `fener` (elde taşınan ışık; el meşgulken belde), `asa` (ucunda sallanan yönlü fener). Platform dışında da çalışır: `new Takilar(kisi, liste).ciz(S, dt, { p, q, v, yon })`.
 - Gölge perdesi kendiliğindendir: her kişinin gölgesi onu en çok aydınlatan iki gerçek ışıktan arkaya düşer. Eşyada `golge: 'perde'`; kapatma `S.perde = false`.
 - Eşya: `from sahne_esya import SAHNE` (kapı, kol, kandil, kristal, sandık, fener, asa, kavanoz, örgü). Yeni tema: `TEMA.ad` ve havası `TEMA_HAVA.ad`; ışık `b.isiklar`, süs `b.susler`; hazır parçalar `tasOrgu`, `sutun`, `kemer`, `galeri`, `sarkik`, `serp`.
+
+## Hazır macera oyunu (Mario tarzı, dış mekân)
+Orman, vadi gibi gerçek ışıklı bir dış mekânda koş-zıpla oyunu istenirse bunu kullan. Örnek: `ornekler/cinar` (hikâye ve tarif `src/main.js`, düzen `src/bolum.json`, manzara `blender/maps.py`).
+```js
+maceraOyunu({ ad, giris, harita: 'vadi', bolum, oyuncu: { kisi: 'cinar', stil: 'erkek' },
+  hikaye: { giris: [{ x, y, uzak, metin }], yol: [[x, metin]], tohum: [metin], son: [metin], sonEksik: [metin] }, ipuclari: { buyu, fener },
+  kural: { can: 3, buyuk: 1.24, canPalamut: 50 }, hava: 'orman', kamera: { dist: 17.5 }, kur, adim, sahne, olay })
+```
+- `bolum.json` tek kaynaktır: `maps.py` sabit parçaları (`tablalar`, `kutukler`, `son`) haritaya pişirir, oyun gerisini canlı çizer. Kutuları, düşmanları, palamutları değiştirince yeniden pişirme yok; sabit parça ya da dere değişirse `harita` + `paketle`.
+- Alanlar: `kutular [[x, y, tur]]` (`k` büyükken kırılır, `?` palamut, `m` büyüten mantar, `t` taş), `zipzip`, `tablaOynar {a, b, sure}`, `curuk` (basınca düşer), `dusmanlar {tur: bocek|tirtil|salyangoz|kutukcuk|kurbaga|kirpi|ari, x, gez, y}` (kirpi dikenli, ezilmez; kurbağa zıplar, salyangoz yavaştır; aynı türü art arda dizme, yeni tür: `maceraDusman.js` + `blender/macera_dusman.py`), `palamutlar`, `tohumlar`, `fenerler` (kontrol noktası). y'ler ilk durağın kotuna göre metre; kutu altı 2,6 en rahat yükseklik.
+- Varlıklar `from macera_esya import MACERA`; ağaç taçları `AYAR['tac'] = TAC`. `serit=(y0, y1)` bitkiyi yalnız kameranın gördüğü kuşağa serper: uzun ve dar bölümde aynı sayıyla sık orman.
+- `gorus=.27`: kamera tarafındaki bitki ve kaya oyun hattını örtmeyecek boyda kalır (kamera yüksekliği / uzaklığı). `kenar=2`: tepeler harita sınırına kadar yüksek durur; ufuk düzlemi görünmesin diye arkaya ve iki uca `hills` ile sırt koy.
+- Uzak pus `WEATHER.orman`; sahne `sisBas` alanı pusun başladığı uzaklıktır (macera türü bunu oyun hattının arkasına koyar).
+- Kalın gövdeli ağaçta taç kapkara çıkarsa ışık örneği gövdenin içindedir: `AYAR['isik_yuksek'] = dict(dev0=(yükseklik, güneşe doğru kayma))`.
+- Orman fonu: `AYAR = dict(dunya='acik', gok=dict(resim='<Poly Haven orman gökyüzü>', dag=0, tepeler=0))`.
+- Bölüm bitirilebilir mi: `ornekler/cinar/tests/bolum.test.mjs` demet aramasıyla oynar (tarayıcı gerekmez). Bölümü her değiştirdiğinde çalıştır.
+- Zıplama 3,9 m yüksek, ~5,5 m uzun; mantar ~6,3 m fırlatır.
 
 ## Kapalı mekân ve 2.5B platform (yazılı haritadan, pişirmesiz)
 Bölüm bir ASCII haritadan açılışta kurulur (171×20 kare ~0,25 sn), ışık canlıdır; Blender yalnız karakter ve eşya için çalışır. Harita değişince yeniden pişirme yok: `derle --dev` yeter. Çalışan örnek: `saye3d` (motorun yanındaki ayrı depo).

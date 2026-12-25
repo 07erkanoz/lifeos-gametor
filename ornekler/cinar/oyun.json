@@ -1,0 +1,20 @@
+{
+  "ad": "Çınar",
+  "kimlik": "com.gametor.cinar",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "cinar.local",
+  "yon": "yatay",
+  "haritalar": [
+    "vadi"
+  ],
+  "paylasilan": [
+    "../../motor/ortak"
+  ],
+  "kaynaklar": {
+    "whipple_creek_regional_park_04": "4k"
+  },
+  "karakterler": [
+    "cinar"
+  ]
+}

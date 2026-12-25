@@ -53,8 +53,25 @@ def canopy(seed=5):
             k0 = len(b.p); b.grid(lambda u, v: c + t * (u - .5) * s_ + q * (v - .5) * s_ - d * .25 * s_ * ((u - .5) ** 2 + (v - .5) ** 2) * 2, 1, 1, (2.03, 3.03, 2.97, 3.97), (lo, lo), (.55, .55), .0)
             for j in range(k0, len(b.n)): b.n[j] = d * .75 + np.array([0, 0, .35])
     return b.out()
+def dev_dallar(sec):
+    """dev ağacın (macera_esya.dev) dalları: [(açı, kök z, boy)], gövde eğikliği. Gövde ile taç aynı diziyi kullanır"""
+    import random; r = random.Random(sec + 40); return [(i * 2.4 + r.uniform(-.4, .4), 6.2 + i * 1.35, r.uniform(2.4, 3.6) * (1 - i * .05)) for i in range(8)], r.uniform(-.5, .5)
+def tac(kume, seed=5, adet=34, kart=.5):
+    """yaprak kümelerinden ağaç tacı. kume: [((x, y, z), yarıçap)]; ışığı üstten alır, altı koyu kalır"""
+    b = B(); r = np.random.RandomState(seed)
+    for c0, R_ in kume:
+        for _ in range(adet):
+            d = r.normal(size=3); d[2] = abs(d[2]) * .8 - .12; d /= np.linalg.norm(d); c = np.array(c0) + d * R_ * np.array([1., 1., .55]) * r.uniform(.72, 1.02); t = np.cross(d, r.normal(size=3)); t /= np.linalg.norm(t); q = np.cross(d, t); s_ = R_ * kart * r.uniform(.8, 1.3); lo = .42 + .5 * max(0, d[2]); k0 = len(b.p)
+            b.grid(lambda u, v: c + t * (u - .5) * s_ + q * (v - .5) * s_ - d * .25 * s_ * ((u - .5) ** 2 + (v - .5) ** 2) * 2, 1, 1, (2.03, 3.03, 2.97, 3.97), (lo, lo), (.55, .55), .0)
+            for j in range(k0, len(b.n)): b.n[j] = d * .75 + np.array([0, 0, .35])
+    return b.out()
+def dev_tac(sec):
+    D, e = dev_dallar(sec); return tac([((l * math.cos(a) + e * .8, l * math.sin(a), z + 1.7), 2.15) for a, z, l in D] + [((l * .45 * math.cos(a + 1) + e, l * .45 * math.sin(a + 1), z + 2.2), 1.9) for a, z, l in D[1::2]] + [((e * 1.4, 0, 17.6), 2.2)], sec + 5)
+ULU_DAL = ((2.9, 7.2, 5.2), (.25, 8.2, 5.4), (1.5, 8.8, 4.6), (3.9, 9.3, 4.2), (5.2, 9.6, 4.), (.9, 10.2, 3.6), (2.3, 10.6, 3.8))
+def ulu_tac(): return tac([((l * math.cos(a + .1), l * math.sin(a + .1), z + 3.1), 2.3) for a, z, l in ULU_DAL] + [((l * .6 * math.cos(a + .5), l * .6 * math.sin(a + .5), z + 3.6), 2.0) for a, z, l in ULU_DAL] + [((0, 0, 14.5), 3.)], 9, 30)
+def gur_tac(): return tac([((-2.0, .35, 3.6), 1.45), ((1.9, -.6, 4.5), 1.5), ((-.3, 1.7, 5.0), 1.4), ((1.0, 1.5, 3.1), 1.1), ((-.6, -1.6, 4.2), 1.25), ((0, 0, 5.8), 1.8), ((-.9, .4, 4.8), 1.3)], 21, 36, .46)   # tree için sık yapraklı taç
 def all_plants():
     return dict(fernA=fern(8, 0, 2.3, .46, 1), fernB=fern(7, 1, 1.9, .5, 2, 4), clover=stemmed(9, (.02, 2.02, .98, 2.98), .52, .85, .62, 4), grass=grass(), flower=stemmed(4, (3.02, 2.02, 3.98, 2.98), .42, 1.05, .4, 6), spore=cross((3.03, 3.0, 3.97, 3.98), 3, .62, .75, .12, 7),
-        leafA=leaf((1.02, 2.0, 1.98, 3.0)), leafB=leaf((2.02, 2.0, 2.98, 3.0)), twig=leaf((1.1, 3.0, 1.9, 4.0), 1.6), mossA=cross((3.02, .0, 3.98, .95), 3, .52, .36, .35, 8), mossB=cross((3.02, 1.0, 3.98, 1.95), 3, .5, .38, .35, 9), canopy=canopy())
+        leafA=leaf((1.02, 2.0, 1.98, 3.0)), leafB=leaf((2.02, 2.0, 2.98, 3.0)), twig=leaf((1.1, 3.0, 1.9, 4.0), 1.6), mossA=cross((3.02, .0, 3.98, .95), 3, .52, .36, .35, 8), mossB=cross((3.02, 1.0, 3.98, 1.95), 3, .5, .38, .35, 9), canopy=canopy(), treet=gur_tac(), dev0t=dev_tac(0), dev1t=dev_tac(1), ulut=ulu_tac())
 if __name__ == '__main__':
     for k, v in all_plants().items(): print(k, len(v['pos']), len(v['idx']) // 3)

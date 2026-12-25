@@ -14,6 +14,7 @@ def studio(o):
     l = bpy.data.lights.new('g', 'SUN'); l.energy = 4; l.angle = .05; l.color = (1, .9, .75); lo = link(bpy.data.objects.new('g', l)); lo.rotation_euler = (.75, .25, -.7)
     bb = np.array([list(v.co) for v in o.data.vertices]); c = (bb.min(0) + bb.max(0)) / 2; R = np.linalg.norm(bb.max(0) - bb.min(0)) / 2
     cam = bpy.data.cameras.new('c'); cam.lens = 70; co = link(bpy.data.objects.new('c', cam)); d = Vector((.75, -1.1, .65)).normalized()
+    if '--on' in arg: d = Vector((.8, 1.1, .35)).normalized()   # önden bakış
     if o.name.startswith('truck'): d = Vector((.8, 1.0, .6)).normalized()
     co.location = Vector(c) + d * R * 4.3; co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); s.camera = co
     s.render.resolution_x = s.render.resolution_y = 384; s.render.film_transparent = True; s.cycles.samples = 24; s.view_settings.view_transform = 'AgX'

@@ -179,3 +179,13 @@ export class Takilar { constructor(kisi: any, liste?: Taki[], o?: { siluet?: num
 
 /** Koridor sınırları ve zemin kotu metre, yatay açı radyan. */
 export interface Gecit { x0: number; x1: number; y: number; aci?: number; mesafe?: number }
+
+/** Hazır macera oyunu (Mario tarzı). Bkz. AGENTS.md "Hazır macera oyunu" */
+export interface MaceraBolum { x0: number; x1?: number; son: number; sonZ?: number; tablalar?: number[][]; kutukler?: number[][]; kutular?: [number, number, 'k' | '?' | 'm' | 't'][] | any[]; zipzip?: number[][]; tablaOynar?: { a: number[]; b: number[]; sure: number }[]; curuk?: number[][]; dusmanlar?: { tur: string; x: number; gez: number; y?: number }[]; palamutlar?: number[][]; tohumlar?: number[][]; fenerler?: number[] }
+export interface MaceraSahne { x: number; y?: number; z?: number; uzak?: number; metin: string; sure?: number; kes?: boolean }
+export interface MaceraTarif { ad: string; giris?: string; harita: string; bolum: MaceraBolum; oyuncu: { kisi: string; stil?: any; govde?: any; olcek?: number }; hava?: string; hikaye?: { giris?: MaceraSahne[]; yol?: [number, string][] | any[]; tohum?: string[]; son?: string[]; sonEksik?: string[] }; ipuclari?: { buyu?: string; fener?: string }; kural?: { can?: number; buyuk?: number; canPalamut?: number; ziplat?: number }; kamera?: any; modeller?: Record<string, string>; adlar?: Record<string, string>; ayarlar?: any[]; gorunum?: any; kelebek?: number; audio?: any; css?: string; kur?(o: MaceraOyunu): void; adim?(o: MaceraOyunu, dt: number, giris: any): void; sahne?(S: any, dt: number, o: MaceraOyunu): void; olay?(ad: string, veri: any, o: MaceraOyunu): void }
+export class MaceraSim { constructor(world: any, tarif: Partial<MaceraTarif> & { bolum: MaceraBolum; kot?: number }); me: any; can: number; palamut: number; buyuk: boolean; bitti: number; olum: number; adim(dt: number, giris?: { x?: number; zipla?: number }): void; dinle(f: (ad: string, veri?: any) => void): () => void; bastan(): void }
+export class MaceraOyunu { constructor(tarif: MaceraTarif); sim: MaceraSim; ac(): Promise<this>; anlat(metin: string, sure?: number, yol?: boolean): void }
+export function maceraOyunu(tarif: MaceraTarif): Promise<MaceraOyunu>;
+export const MACERACI: Record<string, any>; export const DUSMAN: Record<string, any>; export const MACERA_MODEL: Record<string, string>;
+/** Sentezlenmiş orman sesi ve ezgi */ export class DogaSes extends Audio { dere: number; muzikV: number }

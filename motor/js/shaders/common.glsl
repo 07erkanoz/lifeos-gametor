@@ -12,4 +12,5 @@ layout(std140) uniform Frame {
   vec4 uHLd;      // far yönü, yağmur
   vec4 uProbe;    // iki prob karışımı, dünya boyu, kahraman yarı eni ve yarı boyu (0: temas gölgesi yok)
   vec4 uBlob[12]; // temas karartması küreleri: xyz, yarıçap (sayısı uWind.w)
+  vec4 uSis;      // x: sisin başladığı uzaklık
 };

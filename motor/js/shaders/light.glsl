@@ -92,4 +92,4 @@ vec3 shade(vec3 wp, vec3 alb, vec3 n, float rough, float metal, float ao, vec3 a
 #ifdef GOK
 vec3 gokSis(vec3 c, vec3 wp){ vec3 v = wp-uCam.xyz; float d = length(v); v /= d; vec3 h = normalize(vec3(v.x,max(v.y*.35,.03),v.z)); vec3 s = textureLod(tProbeA,h,2.5).rgb; float yo = exp(-max(wp.y+uCam.y,0.)*.004); return mix(s, c, exp(-d*uFog.w*yo)); }
 #endif
-vec3 fog(vec3 c, float d){ return mix(uFog.rgb, c, exp(-d*uFog.w)); }
+vec3 fog(vec3 c, float d){ return mix(uFog.rgb, c, exp(-max(d-uSis.x,0.)*uFog.w)); }

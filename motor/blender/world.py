@@ -57,7 +57,7 @@ class World:
         H = (fbm(X / 22, Y / 22, 4, sd) - .5) * c.get('engebe', 5.5)
         for hx, hy, hh, hr in c['hills']: H += hh * np.exp(-((X - hx) ** 2 + (Y - hy) ** 2) / (2 * (hr * .55) ** 2))
         if c.get('kumul'): a_, l_ = c['kumul']; u_ = (X * .8 + Y * .6) / l_ + 1.6 * fbm(X / 26, Y / 26, 3, sd + 5); f_ = u_ - np.floor(u_); H += a_ * (np.where(f_ < .72, ss(0, .72, f_), ss(1, .72, f_)) - .4) * (.4 + 1.1 * fbm(X / 30, Y / 30, 2, sd + 6))   # kumul: (yükseklik, dalga boyu)
-        kn = np.maximum(abs(X), abs(Y)); H = H * ss(S / 2, S / 2 - 12, kn) if ACIK else H + 1.6 * ss(S / 2 - 16, S / 2, kn)
+        kn = np.maximum(abs(X), abs(Y)); H = H * ss(S / 2, S / 2 - c.get('kenar', 12), kn) if ACIK else H + 1.6 * ss(S / 2 - 16, S / 2, kn)
         # dere
         st = s.stream = spline(c['stream'], step=.6); t = np.linspace(0, 1, len(st)); s.slevel = c['level'][0] + (c['level'][1] - c['level'][0]) * ss(0, 1, t)
         ds, i = nearest(X, Y, st); lvl = s.slevel[i]; wob = (fbm(X / 5, Y / 5, 3, sd + 50) - .5) * 1.6; px, py, pr = c['pond']; dp = np.hypot(X - px, Y - py); w = c['stream_w']
@@ -190,7 +190,8 @@ class World:
         clear = [(p['x'], p['y'], 3.9) for p in s.places] + [(p['x'], p['y'], 3.0) for p in s.pads] + [(x, y, {'stump': 1.6, 'tree': .8, 'log': 1.4}.get(n, 1.) * k) for n, x, y, a, k in s.cprops]
         for b in s.bridges: clear += [(b['x'] - math.sin(b['yaw']) * t, b['y'] + math.cos(b['yaw']) * t, 2.7) for t in (-5, -2.5, 0, 2.5, 5)]
         cl = np.array(clear or [(1e6, 1e6, 0.)]); bitki = s.c.get('bitki', {})   # bitki: tür -> yoğunluk çarpanı
-        def pts(n, margin=1.2): p = (R.rand(int(n), 2) - .5) * (S - margin * 2); return p[:, 0], p[:, 1]
+        se = s.c.get('serit')   # serit=(y0, y1): yandan bakışlı oyunda bitki yalnız görünen kuşağa serpilir, aynı sayı daha sık durur
+        def pts(n, margin=1.2): p = (R.rand(int(n), 2) - .5) * (S - margin * 2); return p[:, 0], (se[0] + (p[:, 1] / (S - margin * 2) + .5) * (se[1] - se[0])) if se else p[:, 1]
         def ok(x, y, pad=0): return (np.hypot(x[:, None] - cl[None, :, 0], y[:, None] - cl[None, :, 1]) > cl[None, :, 2] + pad).all(1)
         def put(name, x, y, sc, tilt=.5, sink=0., yaw=None, jt=.1):
             n = len(x); z = s.h(x, y) - sink * sc; nx, ny = s.samp(s.nx, x, y) * tilt + R.normal(size=n) * jt, s.samp(s.ny, x, y) * tilt + R.normal(size=n) * jt; a = np.stack([x, y, z, R.rand(n) * 2 * math.pi if yaw is None else yaw, nx, ny, sc], 1).astype(np.float32); I[name] = np.concatenate([I[name], a]) if name in I else a
@@ -240,6 +241,8 @@ class World:
             if s.samp(s.wedge, x, y) > 1.2 and all(np.hypot(x - a, y - b) > c_ for a, b, c_ in clear): s.props.append(dict(id=LAMBA, x=float(x), y=float(y), z=float(s.h(np.array([x]), np.array([y]))[0]) - .1, yaw=float(R.rand() * 6), s=1.05))
         for p in s.props: p['yer'] = round(float(s.h(p['x'], p['y'])), 3)
         import assets as _as, plants, yol; var = set(yol.varliklar(_as)) | set(plants.all_plants()); s.inst = {k: v for k, v in s.inst.items() if k in var}   # oyunun varlık listesinde olmayan türler atlanır
+        if s.c.get('gorus'):   # yandan bakış: kamera tarafındaki bitki ve kaya, oyun hattına (y = 0) giden bakışı kapatmayacak boyda kalır (eğim = kamera yüksekliği / uzaklığı)
+            BOY = dict(fernA=1.55, fernB=1.35, mushA=1.65, mushB=1.65, acorn=1.45, clover=.8, grass=1.3, flower=1.15); s.inst = {k: (v[~((v[:, 1] < 0) & (v[:, 6] * (BOY.get(k) or (1. if k.startswith('rock') else 0.)) > s.c['gorus'] * -v[:, 1] + .12))]) for k, v in s.inst.items()}
 if __name__ == '__main__':
     import types; sys_ = __import__('sys'); sys_.modules['bpy'] = types.SimpleNamespace(types=types.SimpleNamespace(NodeSocket=int)); sys_.modules['bmesh'] = types.SimpleNamespace(); sys_.modules['mathutils'] = types.SimpleNamespace(Vector=0, Matrix=0, Euler=0, Quaternion=0)
     import sys, time; t = time.time(); w = World(sys.argv[1] if len(sys.argv) > 1 else yol.HARITALAR[0]); print(round(time.time() - t, 1), 's', {k: len(v) for k, v in w.inst.items()}, len(w.props), w.H.min(), w.H.max(), w.bridges)
