@@ -101,9 +101,9 @@ DOGA = {
 }
 def atlas_rects(ASSETS, size=0):
     """2'nin katı kareleri sıralı yerleştir (morton); atlas boyu gereken en küçük kareye iner"""
-    n2 = sum((v[0] // 256) ** 2 for v in ASSETS.values()); size = size or next(s for s in (1024, 2048, 4096, 8192) if (s // 256) ** 2 >= n2 and s >= max(v[0] for v in ASSETS.values())); out = {}; idx = 0
+    n2 = sum((v[0] // 128) ** 2 for v in ASSETS.values()); size = size or next(s for s in (1024, 2048, 4096, 8192) if (s // 128) ** 2 >= n2 and s >= max(v[0] for v in ASSETS.values())); out = {}; idx = 0
     for n, v in sorted(ASSETS.items(), key=lambda kv: -kv[1][0]):
-        px = v[0]; u = px // 256; c = idx; idx += u * u; x = y = 0
-        for b in range(6): x |= ((c >> (2 * b)) & 1) << b; y |= ((c >> (2 * b + 1)) & 1) << b
-        out[n] = (x * 256 / size, y * 256 / size, px / size)
+        px = v[0]; u = px // 128; c = idx; idx += u * u; x = y = 0
+        for b in range(7): x |= ((c >> (2 * b)) & 1) << b; y |= ((c >> (2 * b + 1)) & 1) << b
+        out[n] = (x * 128 / size, y * 128 / size, px / size)
     return out, size

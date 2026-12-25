@@ -15,3 +15,6 @@
 @media (orientation:portrait) and (max-width:700px){#menu{background:linear-gradient(0deg,#1d1812f2 0,#1d1812b0 45%,#1d181200 80%)}.mw{margin:auto 0 0}#knobw{width:124px;height:124px;left:calc(16px + var(--sl))}#knob{left:30px;top:30px}#peds{right:calc(14px + var(--sr));gap:10px}.ped{width:68px;height:68px}.ped.big{width:88px;height:88px}#clock{top:calc(24px + var(--st))}}
 
 .sade #card:not(.on){display:none}.ped.gizli{display:none}
+
+.play #yar{pointer-events:auto}#yar{position:absolute;left:0;top:18%;bottom:0;width:48%;touch-action:none}#yar i{position:absolute;inset:0;background:radial-gradient(ellipse 55% 48% at 0 52%,#bff3ff4d,#bff3ff00);opacity:0;transition:opacity .15s}#yar.on i{opacity:1}
+.sagt #st{left:auto;right:0;top:18%;width:52%;height:auto}.sagt #knobw{left:50%;top:50%;bottom:auto;opacity:0;transition:opacity .15s}.sagt #knobw.on{opacity:.75}

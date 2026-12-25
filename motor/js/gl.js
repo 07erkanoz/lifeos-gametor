@@ -1,6 +1,6 @@
 // WebGL2 bağlamı, gölgelendirici derleme, sayaçlar, doku kabı yükleyici
-import common from './shaders/common.glsl'; import light from './shaders/light.glsl'; import inst from './shaders/inst.glsl'; import coc from './shaders/coc.glsl'; import skin from './shaders/skin.glsl'; import sahne from './shaders/sahne.glsl'; import gurultu from './shaders/gurultu.glsl'; import atmosfer from './shaders/atmosfer.glsl';
-const INC = { 'inst.glsl': inst, 'coc.glsl': coc, 'skin.glsl': skin, 'gurultu.glsl': gurultu, 'atmosfer.glsl': atmosfer, 'sahne.glsl': sahne };
+import common from './shaders/common.glsl'; import light from './shaders/light.glsl'; import inst from './shaders/inst.glsl'; import coc from './shaders/coc.glsl'; import skin from './shaders/skin.glsl'; import sahne from './shaders/sahne.glsl'; import gurultu from './shaders/gurultu.glsl'; import atmosfer from './shaders/atmosfer.glsl'; import deniz from './shaders/deniz.glsl'; import canli from './shaders/canli.glsl';
+const INC = { 'inst.glsl': inst, 'coc.glsl': coc, 'skin.glsl': skin, 'gurultu.glsl': gurultu, 'atmosfer.glsl': atmosfer, 'sahne.glsl': sahne, 'deniz.glsl': deniz, 'canli.glsl': canli };
 export const stats = { calls: 0, tris: 0, texBytes: 0, bufBytes: 0, rtBytes: 0 };
 export let gl, ext = {};
 export function initGL(canvas) {

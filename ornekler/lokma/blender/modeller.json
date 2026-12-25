@@ -1,0 +1,172 @@
+{
+ "boulder_01": {
+  "dosya": "modeller/boulder_01.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/boulder_01",
+  "hammadde": true
+ },
+ "namaqualand_boulder_02": {
+  "dosya": "modeller/namaqualand_boulder_02.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/namaqualand_boulder_02",
+  "hammadde": true
+ },
+ "namaqualand_boulder_03": {
+  "dosya": "modeller/namaqualand_boulder_03.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/namaqualand_boulder_03",
+  "hammadde": true
+ },
+ "namaqualand_boulder_04": {
+  "dosya": "modeller/namaqualand_boulder_04.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/namaqualand_boulder_04",
+  "hammadde": true
+ },
+ "namaqualand_boulder_05": {
+  "dosya": "modeller/namaqualand_boulder_05.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/namaqualand_boulder_05",
+  "hammadde": true
+ },
+ "namaqualand_boulder_06": {
+  "dosya": "modeller/namaqualand_boulder_06.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/namaqualand_boulder_06",
+  "hammadde": true
+ },
+ "rock_07": {
+  "dosya": "modeller/rock_07.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/rock_07",
+  "hammadde": true
+ },
+ "rock_09": {
+  "dosya": "modeller/rock_09.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/rock_09",
+  "hammadde": true
+ },
+ "namaqualand_cliff_01": {
+  "dosya": "modeller/namaqualand_cliff_01.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/namaqualand_cliff_01",
+  "hammadde": true
+ },
+ "namaqualand_cliff_02": {
+  "dosya": "modeller/namaqualand_cliff_02.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/namaqualand_cliff_02",
+  "hammadde": true
+ },
+ "treasure_chest": {
+  "dosya": "modeller/treasure_chest.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/treasure_chest",
+  "hammadde": true
+ },
+ "cannon_01": {
+  "dosya": "modeller/cannon_01.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/cannon_01",
+  "hammadde": true
+ },
+ "wooden_barrels_01": {
+  "dosya": "modeller/wooden_barrels_01.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/wooden_barrels_01",
+  "hammadde": true
+ },
+ "ship_pinnace": {
+  "dosya": "modeller/ship_pinnace.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/ship_pinnace",
+  "hammadde": true
+ },
+ "lambis_shell": {
+  "dosya": "modeller/lambis_shell.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/lambis_shell",
+  "hammadde": true
+ },
+ "antique_ceramic_vase_01": {
+  "dosya": "modeller/antique_ceramic_vase_01.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/antique_ceramic_vase_01",
+  "hammadde": true
+ },
+ "life_jacket": {
+  "dosya": "modeller/life_jacket.glb",
+  "boy": 1,
+  "yon": 0,
+  "ucgen": 1200,
+  "doku": 512,
+  "lisans": "CC0-1.0",
+  "kaynak": "https://polyhaven.com/a/life_jacket",
+  "hammadde": true
+ }
+}

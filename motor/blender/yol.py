@@ -13,10 +13,11 @@ def bul(yol):
         if os.path.exists(f): return f
     return os.path.join(WORK, yol)
 def varliklar(A):
-    """assets.ASSETS'e blender/modeller.json içindeki alınmış modelleri (gametor al) ekler"""
+    """assets.ASSETS'e blender/modeller.json içindeki alınmış modelleri (gametor al) ekler; "hammadde": true olan yalnız başka modelin parçasıdır, tek başına pişmez"""
     f = os.path.join(PROJE, 'blender', 'modeller.json')
     if os.path.exists(f):
-        for ad, q in json.load(open(f)).items(): A.ASSETS.setdefault(ad, (q.get('doku', 512), _alinan(q), q.get('ucgen', 1200), q.get('pay', .02)))
+        for ad, q in json.load(open(f)).items():
+            if not q.get('hammadde'): A.ASSETS.setdefault(ad, (q.get('doku', 512), _alinan(q), q.get('ucgen', 1200), q.get('pay', .02)))
     return A.ASSETS
 def _alinan(q):
     def kur(k): return k.model(os.path.join(PROJE, 'blender', q['dosya']), q.get('boy', 1.), q.get('yon', 0.), kati=q.get('kati'))

@@ -140,6 +140,22 @@ maceraOyunu({ ad, giris, harita: 'vadi', bolum, oyuncu: { kisi: 'cinar', stil: '
 - Bölüm bitirilebilir mi: `ornekler/cinar/tests/bolum.test.mjs` demet aramasıyla oynar (tarayıcı gerekmez). Bölümü her değiştirdiğinde çalıştır.
 - Zıplama 3,9 m yüksek, ~5,5 m uzun; mantar ~6,3 m fırlatır.
 
+## Canlı deniz ve su altı (haritasız, pişirmesiz)
+Deniz, sualtı, balık, köpek balığı, dalış oyunu istenirse bunu kullan. Örnek: `ornekler/lokma` (bütün oyun `src/main.js` tarifinden ibaret).
+```js
+oburOyunu({ ad, giris, kisiler: ['yuzucu1'], deniz: { x0, x1, taban: [[x, y]...], serpme: [...], esya: [...] }, fon: [...],
+  kural: { baslangic, canlilar: [{ tur: 'hamsi', adet: 420, grup: 60, x: [a, b], y: [a, b] }], insanlar, coplar, altinlar, sandiklar, inciler, bolgeler, gorevler }, kur, adim, sahne, olay })
+```
+- Başka tür bir deniz oyunu: `const D = new Deniz({...}); new Shell({ map: D, cizici: DenizCizici, scene: () => ({ eye, target, fov, toplu, kisiler, ... }) })`. Hareketli her şey `Toplu.ekle(id, p, q, boy, faz, genlik, cene, egil, r, g, b, parla)` ile verilir, tür başına tek çizim çağrısı olur.
+- Yüzey y = 0, oyun düzlemi z = 0, kesit camı z = `on` (4 m): camın önü hava, arkası su; kamera z+ yönünde durur, su altı ve su üstü aynı karede görünür. `taban` eğrisi oyun hattınındır, arkadaki sırtlar kendiliğinden yükselir ve yüzeye çıkmaz. `D.taban(x)`, `D.yuk(x, z)`, `D.su(x, t, z)` çizimdeki dalgayla aynı yüksekliği verir.
+- Kendiliğinden gelenler: derinlikle soğuyan ışık, tabandaki kostik, güneş huzmesi, su yüzünün alttan (Snell penceresi) ve üstten görünüşü, kıyı köpüğü, ıslak kum, asılı zerrecik, gölge. Ayar: `renk: { sig, derin, isik, gorus }`, sahnede `huzme`, `kostik`, `zerre`, `suRenk`.
+- `serpme`: `{ id, adet, x, z, y: [kot aralığı], boy, obek: 0-1 (kümelenme), one: öne yığılma, egim, gom, sal: salınım, yat: yüzeye yaslanma, sabit }`. Kademe sıklığı kendisi ayarlar.
+- Kıvrılma ekran kartında yapılır, iskelet gerekmez: `modeller: { ad: KIVRIM.balik | yunus | kanat | kus | can | bitki | kol }` ya da `{ kiv: [tür, dalga sayısı, baş payı, gövde payı, kanat eşiği], cene: { y, z, aci } }`. Model düz duruşta, baş +Y, boyu 2, merkezi orijinde olmalı.
+- Dokunmatik: `Shell({ dokunma: { topuz: 'sag', sol: 'hizlan' } })` sağ yarıda parmağın altında beliren topuz, sol yarının tamamı tek düğme verir (ekranda düğme çizilmez); oburOyunu bunu kullanır. `Yuzucu.adim(dt, { x, y, hizlan, dumen: 1 })` y yukarı artıdır (Shell'in `ctl.read().y`'si aşağı artıdır, çevir); `dumen` yatay kilit verir. `OburSim.avYardimi` dümeni öndeki ava kırar, `gorevYeri()` görev okunun hedefidir.
+- Fizik ve davranış çizimsizdir, tek başına kullanılır ve node'da sınanır: `Yuzucu` (yüzme, kaldırma, sudan sıçrama), `Suru` (boids), `OburSim`. Kabarcık/ışıltı/mürekkep parçacığı: `parts.emit(p, v, boy, renk, ömür, g, tur)`; tur 1 kabarcık, 2 ışıltı, 3 mürekkep.
+- Gökyüzü: `maps.py` `AYAR['gok'] = dict(resim='<gametor kaynak al ile alınan puresky>', gunes=(x, y, z), boy=4096, guc=2.1)`; aynı güneş yönü `deniz.gunes`. Zeminler sırayla kum, kaya, çakıl, mercan döküntüsü.
+- Sınama: `node --test motor/tests/deniz.test.mjs`; otomatik oyuncu `oburOtomatik(sim)`; telefonda `?bench` bununla oynar.
+
 ## Kapalı mekân ve 2.5B platform (yazılı haritadan, pişirmesiz)
 Bölüm bir ASCII haritadan açılışta kurulur (171×20 kare ~0,25 sn), ışık canlıdır; Blender yalnız karakter ve eşya için çalışır. Harita değişince yeniden pişirme yok: `derle --dev` yeter. Çalışan örnek: `saye3d` (motorun yanındaki ayrı depo).
 ```js

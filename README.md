@@ -1,5 +1,7 @@
 # LifeOS GameTor
 
+[Türkçe](README.tr.md)
+
 **A small 3D game engine that bakes photo-real miniature worlds in Blender and plays them on phones, in the browser and on the desktop. Built so an AI agent can make games with it.**
 
 ![Yosun Postası, a truck delivery game made with GameTor](docs/img/yosun.jpg)
@@ -10,7 +12,7 @@ GameTor is not a wrapper around Unity, Unreal or Godot. The renderer, physics, i
 
 | | |
 |---|---|
-| ![Çınar](docs/img/cinar.jpg) **Çınar**: side-scrolling forest adventure told with story cards. Question crates, seven kinds of enemies, checkpoints. One recipe file and one level file. | |
+| ![Çınar](docs/img/cinar.jpg) **Çınar**: side-scrolling forest adventure told with story cards. Question crates, seven kinds of enemies, checkpoints. One recipe file and one level file. | ![Lokma](docs/img/lokma.jpg) **Lokma**: a hungry shark that never gets full. Living sea with reefs, a wreck, fish schools, swimmers and a beach. One recipe file. |
 | ![Zemberek](docs/img/zemberek.jpg) **Zemberek**: 3D platformer. Moving platforms, double jump, springs. | ![Fener Yolu](docs/img/fener-yolu.jpg) **Fener Yolu**: 2.5D side-scroller. Plays on one line, drawn in full 3D. |
 | ![Böcek Avı](docs/img/bocek-avi.jpg) **Böcek Avı**: first-person shooter. Waves of wind-up bugs, crates you can knock over. | ![Gülle](docs/img/gulle.jpg) **Gülle**: physics demolition in an open desert. Hinges, ropes, stacks. |
 | ![Şehir](docs/img/sehir.jpg) **Şehir**: open-world city built from a plan at start-up. Traffic, pedestrians, weather, day and night. | ![Karakol](docs/img/karakol.jpg) **Karakol**: first-person shooter with skinned soldiers and scanned weapons. |
@@ -24,10 +26,12 @@ The picture at the top is **Yosun Postası**, a truck delivery game with suspens
 - **Characters and vehicles:** walking character, moving platforms, planted feet that do not slide, four-wheel vehicle with suspension.
 - **Indoor levels from text:** a level drawn as ASCII rows becomes geometry, collision and light in about a quarter of a second, with no baking. Up to 16 live lights with soft shadows, visible light beams and water reflections (`Bolum`, `SahneCizici`).
 - **2.5D platforming kit:** running, ledge grabbing, chains, rolling, crates, patrolling guards, cloth strips and a framing side camera (`Platformcu`, `Bekci`, `SahneKamera`).
+- **Living sea:** a cut-away ocean seen above and below the surface at once. Light that fades with depth, caustics, sun shafts, foam, shore waves, swaying kelp, bubbles and splashes (`Deniz`, `DenizCizici`). Swimming, buoyancy, breaching and fish schools have their own physics (`Yuzucu`, `Suru`), and swimmers float, paddle and flee (`Yuzen`). Comes with build scripts for 72 sea models, from clownfish to a sunken ship.
+- **Ready-made games from one recipe:** describe the level, creatures and goals; the engine runs the rest: `platformOyunu` (2.5D stealth platformer), `maceraOyunu` (story adventure), `oburOyunu` (hungry shark).
 - **Cameras:** chase, orbit, first person, side view (2.5D).
 - **World building:** terrain, dunes, rivers, ponds, roads, scattered plants and props, tabletop diorama or open sky.
 - **Bring your own models:** `gametor al` imports glb, obj, fbx, stl, ply and blend, scales them, reduces the triangles and re-bakes the textures.
-- **Game shell:** menu, settings, touch controls, keyboard, mouse, gamepad, saves and sound, ready to use.
+- **Game shell:** menu, settings, touch controls, keyboard, mouse, gamepad, saves and sound, ready to use. Touch can be a fixed stick with buttons, or steer with one thumb and use the other half of the screen as a single button.
 
 ## Install
 
@@ -95,7 +99,7 @@ The repo ships an MCP server (`.mcp.json`), so Claude Code and other MCP clients
 | Works today | Needs more engine work |
 |---|---|
 | Platform (3D and 2.5D), first person, driving and racing, physics puzzles, collecting and casual games. Night, fog and a flashlight are there for horror | Seamless large open worlds (no streaming yet, a map is about 100 to 150 m) |
-| Open-air maps: forest, desert, snow, paved ground | Walk-through 3D interiors with several floors (indoor levels are side-view for now) |
+| Open-air maps: forest, desert, snow, paved ground; sea and underwater worlds | Walk-through 3D interiors with several floors (indoor levels are side-view for now) |
 | Skinned characters on a shared 52-bone skeleton: walk, run and idle generated from human gait data for each body, a clip library, foot IK, ragdoll | Online multiplayer and player-built worlds |
 
 ## Status
@@ -110,10 +114,8 @@ All third-party material in this repo is CC0 1.0:
 - Animation clips in `motor/hareket`: Universal Animation Library by [Quaternius](https://quaternius.com).
 - Characters are built with the CC0 bodies, clothes and hair of [MakeHuman](http://www.makehumancommunity.org), downloaded separately.
 
-Two scanned weapons used by Karakol are not in git; they are fetched from Poly Haven when you bake. Everything else is generated by the scripts in this repo.
+Two scanned weapons used by Karakol are not in git; they are fetched from Poly Haven when you bake. The rock, wreck and chest scans used by Lokma are not in git either; the commands to fetch them are in `ornekler/lokma/blender/assets.py`. Everything else is generated by the scripts in this repo.
 
 ## License
 
 [MIT](LICENSE). Use it in free or commercial games. Blender and the texture tools are downloaded separately and keep their own licenses.
-
-[Türkçe](README.tr.md)

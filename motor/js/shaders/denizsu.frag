@@ -1,0 +1,12 @@
+#include "deniz.glsl"
+in vec3 vP; in float vD; in vec4 vK; layout(location=0) out vec4 o; uniform sampler2D tW;
+void main(){ vec2 q = vP.xz; float t = uDz.y; vec4 w = dalga(q); float ta = tabanY(q), dr = w.x-ta; if(dr<-.02) discard; float uz = distance(uCam.xyz,vP), yum = 1./(1.+uz*.018);
+  vec3 a = texture(tW,q*.31+t*vec2(.035,.02)).xyz, b = texture(tW,q*.13*mat2(.8,.6,-.6,.8)-t*vec2(.018,.012)).xyz, c2 = texture(tW,q*.031+t*.006).xyz; vec2 d = w.yz+((a.xy*2.-1.)*.20+(b.xy*2.-1.)*.26+(c2.xy*2.-1.)*.16)*yum; vec3 N = normalize(vec3(-d.x,1.,-d.y)), v = normalize(uCam.xyz-vP);
+  if(gl_FrontFacing){ float nv = max(dot(N,v),.02), F = .02+.98*pow(1.-nv,5.); F = min(F,mix(.62,.40,smoothstep(20.,120.,uz))); vec3 r = reflect(-v,N); r.y = abs(r.y)+.20; vec3 yn = gokR(normalize(r),1.5+uz*.012);
+    vec3 rf = refract(-v,N,.75); float yol = dr/max(-rf.y,.25); vec3 T = exp(-uGo.rgb*yol*1.6); float al = 1.-dot(T,vec3(.25,.4,.35)); vec3 ic = suRenk(-min(dr,7.)*.5,rf)*1.05; ic += uS0.rgb*max(w.x+.12,0.)*1.1*pow(max(dot(-v,vec3(uSun.x,0.,uSun.z)),0.)+.2,1.5); 
+    vec3 h = normalize(v+uSun.xyz); vec3 gl = uSunCol.rgb*min(ggx(max(dot(N,h),0.),max(dot(N,uSun.xyz),0.),nv,.045+uz*.0009)*.05,18.);
+    float kp = smoothstep(.16,.36,w.x*.9+(b.z-.5)*.35+(a.z-.5)*.25)*smoothstep(3.,8.,dr)*.55; float sw = dr+.16*sin(t*.9+q.x*.35+q.y*.2)+(b.z-.5)*.5; float kiyi = smoothstep(.62,.05,sw)+smoothstep(.09,.0,abs(sw-.95-.25*sin(t*.5)))*.6; float kpk = clamp((kp+kiyi)*smoothstep(.28,.72,a.z*.55+texture(tW,q*.9).z*.45+.15),0.,1.); vec3 kb = vec3(.86,.9,.9)*(gokR(vec3(0.,1.,0.),7.)*.9+uSunCol.rgb*max(uSun.y,0.)*golgeAl(vP,N)*.75);
+    al = max(al,F); vec3 c = ic*al*(1.-F)+yn*F+gl; c = mix(c,kb,kpk*.9); al = mix(al,1.,kpk); float ka = smoothstep(-.02,.05,dr); float H = exp(-uz*uDm.w); o = vec4(mix(uDm.rgb*al,c,H)*ka,al*ka); }
+  else { N = -N; float ni = max(dot(N,v),0.); float k = 1.-1.77*(1.-ni*ni); vec3 r = reflect(-v,N); vec3 tir = suRenk(vP.y-3.,r)*1.12; vec3 c = tir; if(k>0.){ vec3 rf = 1.33*(-v)+(1.33*ni-sqrt(k))*N; float F = .02+.98*pow(1.-sqrt(k),5.); vec3 g = gokR(normalize(vec3(rf.x,max(rf.y,.02),rf.z)),2.); vec3 h = uSunCol.rgb*pow(max(dot(normalize(rf),uSun.xyz),0.),220.)*3.; c = mix((g*vec3(.80,.97,.98)+h),tir,F); }
+    float pr = pow(clamp(b.z*.6+a.z*.5,0.,1.),5.); c += uS0.rgb*pr*2.2+uSunCol.rgb*vec3(.5,.9,.85)*pow(max(dot(N,-normalize(uLs.xyz+vec3(d.x,0.,d.y)*2.)),0.),40.)*.05; o = vec4(denizSis(c,vP,1.),1.); }
+}

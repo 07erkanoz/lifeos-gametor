@@ -189,3 +189,21 @@ export class MaceraOyunu { constructor(tarif: MaceraTarif); sim: MaceraSim; ac()
 export function maceraOyunu(tarif: MaceraTarif): Promise<MaceraOyunu>;
 export const MACERACI: Record<string, any>; export const DUSMAN: Record<string, any>; export const MACERA_MODEL: Record<string, string>;
 /** Sentezlenmiş orman sesi ve ezgi */ export class DogaSes extends Audio { dere: number; muzikV: number }
+
+/** Canlı deniz: haritasız, tarifle kurulan kesit deniz. Bkz. AGENTS.md "Canlı deniz ve su altı". Uzunluk metre, yüzey y = 0 */
+export interface DenizSerpme { id: string; adet: number; x?: [number, number]; z?: [number, number]; y?: [number, number]; boy?: [number, number]; obek?: number; one?: number; egim?: number; gom?: number; sal?: number; yat?: number; yuz?: number; sabit?: boolean; renk?: number }
+export interface DenizEsya { id: string; x: number; y?: number; z?: number; yon?: number; boy?: number; gom?: number; sal?: number; parla?: number; tint?: number[] }
+export interface DenizAyar { x0?: number; x1?: number; taban: [number, number][]; on?: number; geri?: number; tohum?: number; dalga?: number; serpme?: DenizSerpme[]; esya?: DenizEsya[]; modeller?: Record<string, any>; kaya?: any[]; renk?: { sig?: number[]; derin?: number[]; kara?: number; isik?: number[]; gorus?: number[] }; gunes?: number[]; sirt?: number }
+export class Deniz { constructor(o: DenizAyar); taban(x: number): number; yuk(x: number, z: number): number; su(x: number, t: number, z?: number): number; [k: string]: any }
+export class Toplu { constructor(n?: number); ekle(id: string, p: number[], q: number[], boy: number, faz?: number, genlik?: number, cene?: number, egil?: number, r?: number, g?: number, b?: number, parla?: number): void; [k: string]: any }
+export class DenizCizici { constructor(tier: any, o?: object); [k: string]: any }
+export const DENIZ_KADEME: Record<string, any>; export const KIVRIM: Record<'yok' | 'balik' | 'uzun' | 'yunus' | 'kanat' | 'kus' | 'can' | 'bitki' | 'kol', number[]>; export const SU_RENGI: object;
+export class Yuzucu { constructor(dunya: any, ayar?: object); [k: string]: any } export const YUZUCU: Record<string, number>;
+export class Suru { constructor(dunya: any, ayar?: object); [k: string]: any } export const SURU: Record<string, any>;
+export interface OburKural { baslangic: [number, number]; canlilar: { tur: string; adet: number; grup?: number; x?: [number, number]; y?: [number, number] }[]; insanlar?: { x: number; yiyecek?: string }[]; coplar?: any[]; altinlar?: any[]; sandiklar?: number[][]; inciler?: number[][]; bolgeler?: [number, number, number, number, string][]; gorevler?: { metin: string; tur: string; hedef?: string | number; adet: number; odul: number }[] }
+/** Hazır "obur balık" oyunu */
+export interface OburTarif { ad: string; giris?: string; kisiler?: string[]; deniz: DenizAyar; kural: OburKural; fon?: any[]; kiyidakiler?: any[]; menu?: { x: number; y: number; uzak: number }; sahilX?: number; kur?(o: OburOyunu): void; adim?(o: OburOyunu, dt: number, giris: any): void; sahne?(S: any, dt: number, o: OburOyunu): void; olay?(ad: string, veri: any, o: OburOyunu): void }
+export class OburSim { constructor(dunya: any, tarif?: Partial<OburKural>, o?: { tohum?: number; zorluk?: string; enIyi?: number }); canli: any[]; suru: Suru[]; [k: string]: any }
+export class OburOyunu { constructor(tarif: OburTarif); sim: OburSim; ac(): Promise<this>; [k: string]: any }
+export function oburOyunu(tarif: OburTarif): Promise<OburOyunu>; export function oburOtomatik(sim: OburSim): any;
+export const CANLI_TUR: Record<string, any>; export const DENIZ_MODEL: Record<string, any>;

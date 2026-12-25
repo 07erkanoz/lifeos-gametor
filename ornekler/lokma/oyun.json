@@ -1,0 +1,37 @@
+{
+  "ad": "Lokma",
+  "kimlik": "com.gametor.lokma",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "lokma.local",
+  "yon": "yatay",
+  "haritalar": [],
+  "paylasilan": [
+    "../../motor/ortak"
+  ],
+  "kaynaklar": {
+    "coast_sand_01": "2k",
+    "coral_ground_02": "2k",
+    "rock_face_03": "2k",
+    "coral_gravel": "2k",
+    "kloofendal_48d_partly_cloudy_puresky": "4k",
+    "palm_tree_bark": "2k",
+    "weathered_planks": "2k",
+    "old_planks_02": "2k",
+    "worn_planks": "2k",
+    "rough_wood": "2k",
+    "rust_coarse_01": "2k",
+    "coral_fort_wall_01": "2k",
+    "coral_mud_01": "2k",
+    "coral_stone_wall": "2k",
+    "rough_linen": "2k",
+    "painted_plaster_wall": "2k",
+    "rock_pitted_mossy": "2k",
+    "wood_floor_deck": "2k"
+  },
+  "karakterler": [
+    "yuzucu1",
+    "yuzucu2",
+    "yuzucu3"
+  ]
+}

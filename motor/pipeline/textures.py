@@ -20,6 +20,19 @@ def doldur(z):
     for c, w in L[-2::-1]: u = f.repeat(2, 0).repeat(2, 1); u = (u + np.roll(u, 1, 0) + np.roll(u, 1, 1) + np.roll(u, (1, 1), (0, 1))) / 4; f = np.where(w > .01, c / np.maximum(w, 1e-4), u)
     return dict(vis=z['vis'], amb=np.where(m > 0, a, f * .55))
 def load(p, ch=4): return np.asarray(Image.open(p).convert('RGBA'), np.float32)[::-1, :, :ch] / 255   # satır 0 = v 0
+def hdr_gok(G):
+    """Haritasız oyunun fotoğraf göğü: blender/gok/<resim>.hdr (Radiance) okunur, resimdeki güneş G['gunes'] (oyun uzayı x, y, z) yönüne döndürülür. boy: enine piksel"""
+    d = open(os.path.join(yol.PROJE, 'blender', 'gok', G['resim'] + '.hdr'), 'rb').read(); i = d.index(b'\n\n') + 2; j = d.index(b'\n', i); q = d[i:j].split(); H, W = int(q[1]), int(q[3]); i = j + 1; o = np.empty((H, W, 4), np.uint8); D = np.frombuffer(d, np.uint8)
+    for y in range(H):
+        i += 4
+        for c in range(4):
+            x = 0
+            while x < W:
+                n = d[i]; i += 1
+                if n > 128: o[y, x:x + n - 128, c] = d[i]; x += n - 128; i += 1
+                else: o[y, x:x + n, c] = D[i:i + n]; x += n; i += n
+    f = o[..., :3].astype(np.float32) * np.exp2(o[..., 3:].astype(np.float32) - 136); k = max(1, W // G.get('boy', 4096)); f = f[:H // k * k, :W // k * k].reshape(H // k, k, W // k, k, 3).mean((1, 3))[::-1]   # satır 0 = aşağı
+    h, w = f.shape[:2]; L = f.mean(-1).reshape(h // 8, 8, w // 8, 8).mean((1, 3)); a, b = np.unravel_index(L.argmax(), L.shape); g = G.get('gunes', (-.5, .7, .4)); hedef = (.5 + math.atan2(g[2], g[0]) / (2 * math.pi)) * w; f = np.roll(f[:, ::-1], 0, 1); b = w - (b * 8 + 4); print('GOK', G['resim'], w, 'güneş yüksekliği', round((a * 8 / h - .5) * 180)); return np.minimum(np.roll(f, int(hedef - b), 1) * G.get('guc', 1.), 12.)
 def mips(a, srgb, minsz=1, cov=None):
     """a: (h,w,4) 0..1; srgb ise rgb doğrusal uzayda ortalanır; cov: alfa kapsama koruması eşiği"""
     out = [a]; b = a.copy()
@@ -57,7 +70,7 @@ def encode(name, layers, srgb, block, cov=None, minsz=1, rgb=False):
             else: p = f + '.png'
             if 'etc2' in FMT: r['etc2'] = enc_pak(p, 'etc2_rgba', f, srgb)
             if 'bc7' in FMT: r['bc7'] = enc_pak(p, 'bc7', f, srgb)
-        if 'webp' in FMT and m == 0: Image.fromarray(a).save(f + '.webp', quality=86, method=3, exact=True, alpha_quality=95); r['webp'] = open(f + '.webp', 'rb').read()
+        if 'webp' in FMT and m == 0: Image.fromarray(a).save(f + '.webp', quality=96 if name == 'env' else 86, method=3, exact=True, alpha_quality=100); r['webp'] = open(f + '.webp', 'rb').read()   # alpha_quality < 100 büyük atlasta alfayı bozuyor
         return r
     ts = [(l, m) for m in range(n) for l in range(len(layers))]
     with ThreadPoolExecutor(J) as ex: res = list(ex.map(job, ts))
@@ -89,7 +102,7 @@ def probe(eq, size=128, nm=6):
     return b''.join(out)
 
 if 'shared' in what:
-    import types; sys.modules['bpy'] = types.SimpleNamespace(types=types.SimpleNamespace(NodeSocket=int)); sys.modules['bmesh'] = types.SimpleNamespace(); mu = types.SimpleNamespace(Vector=0, Matrix=0, Euler=0, Quaternion=0); sys.modules['mathutils'] = mu
+    import types; sys.modules['bpy'] = types.SimpleNamespace(types=types.SimpleNamespace(NodeSocket=int)); sys.modules['bmesh'] = types.SimpleNamespace(); sys.modules['mathutils.bvhtree'] = types.SimpleNamespace(BVHTree=0); mu = types.SimpleNamespace(Vector=0, Matrix=0, Euler=0, Quaternion=0); sys.modules['mathutils'] = mu
     import assets as A, doga
     R, S = doga.atlas_rects(yol.varliklar(A)); a = np.zeros((S, S, 4), np.float32); a[..., 3] = .5; b = np.zeros((S, S, 4), np.float32); b[...] = (.5, .5, .8, 1)
     def ada_doldur(*L):   # pişmemiş (tam siyah) boşluklar en yakın rengi alır: küçük mip'lerde ada kenarına karanlık sızmaz
@@ -109,7 +122,7 @@ if 'shared' in what:
     f = load(bul('tiles/foliage_albedo.png'))
     if AY.get('yaprak'): g_ = f[..., :3] @ np.array([.3, .5, .2], np.float32); f[..., :3] = np.clip(g_[..., None] * np.array(AY['yaprak'], np.float32), 0, 1)   # bitki rengi: (r, g, b) çarpanı, ör. kuru ot (2.0, 1.6, .9)
     encode('foliage_a', [f], True, '5x5', cov=.45, minsz=8); fn = load(bul('tiles/foliage_nra.png')); encode('foliage_n', [fn], False, '6x6', minsz=8); encode('table', [load(bul(f"tiles/{T[0] if AY.get('dunya') == 'acik' else 'table'}_albedo.png"))[..., :3]], True, '8x8')
-    e = np.full((256, 512, 3), .5, np.float32) if not HARITALAR and not os.path.exists(bul('env.npy')) else np.load(bul('env.npy')).astype(np.float32);   # haritasız dünya göğünü oyunda çizer
+    gk = AY.get('gok', {}); e = hdr_gok(gk) if not HARITALAR and gk.get('resim') else np.full((256, 512, 3), .5, np.float32) if not HARITALAR and not os.path.exists(bul('env.npy')) else np.load(bul('env.npy')).astype(np.float32);   # haritasız dünya göğünü oyunda çizer
     encode('env', [np.sqrt(np.clip(e / 12, 0, 1))], False, '6x6', minsz=8)
     G = {n: [*R[n], dict(json.load(open(bul(f'assets/{n}.json'))))] for n in R}; geo = {}; blob = b''
     def add(k, a):

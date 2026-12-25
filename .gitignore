@@ -16,3 +16,4 @@ __pycache__/
 **/blender/gok/
 **/blender/modeller/service_pistol.glb
 **/blender/modeller/bolt_action_rifle_7_62.glb
+**/lokma/blender/modeller/*.glb
