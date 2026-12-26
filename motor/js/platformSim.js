@@ -52,7 +52,7 @@ export class PlatformSim {
     if (rapor.hatalar.length) throw new Error(rapor.hatalar.join(', '));
     this.uyarilar = rapor.uyarilar;
     this.T = T;
-    this.B = new Bolum(T.harita, { tema: T.tema || 'sarnic', su: T.su ?? null, ...T.bolum });
+    this.B = new Bolum(T.harita, { tema: T.tema, su: T.su ?? null, ...T.bolum });
     const B = this.B,
       g = T.bekci;
     this.durum = new OyunDurumu();

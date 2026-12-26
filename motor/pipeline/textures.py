@@ -9,7 +9,7 @@ Image.MAX_IMAGE_PIXELS = None
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/blender')
 import yol; from yol import WORK, OUT, ARAC, HARITALAR, bul
 ASTC = ARAC + '/dl_astc/bin/astcenc-avx2'; ETC = ARAC + '/dl_etcpak/build/etcpak'
-args = sys.argv[1:]; J = int(args[args.index('-j') + 1]) if '-j' in args else 4; FMT = (args[args.index('--fmt') + 1] if '--fmt' in args else 'astc,etc2,bc7,webp').split(','); what = [a for a in args if a in ['shared', 'zemin', 'karakter', 'agac', 'cephe'] + HARITALAR] or (['karakter'] if yol.OYUN.get('karakterler') else []) + (['agac'] if yol.OYUN.get('agaclar') else []) + (['cephe'] if yol.OYUN.get('cepheler') else []) + ['shared'] + HARITALAR
+args = sys.argv[1:]; J = int(args[args.index('-j') + 1]) if '-j' in args else 4; FMT = (args[args.index('--fmt') + 1] if '--fmt' in args else 'astc,etc2,bc7,webp').split(','); what = [a for a in args if a in ['shared', 'zemin', 'karakter', 'agac', 'cephe', 'cop', 'ic', 'atlas', 'bos'] + HARITALAR] or (['karakter'] if yol.OYUN.get('karakterler') else []) + (['agac'] if yol.OYUN.get('agaclar') else []) + (['cephe'] if yol.OYUN.get('cepheler') else []) + (['cop'] if yol.OYUN.get('cop') else []) + ['shared'] + HARITALAR
 os.makedirs(OUT, exist_ok=True); os.makedirs(WORK + '/geo', exist_ok=True)
 s2l = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); l2s = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 1e-9), 1 / 2.4) - .055)
 def doldur(z):
@@ -47,6 +47,10 @@ def gok_dilim(G):
     D = G['dilim']; a0, a1 = D.get('alt', (0, 60)); f = hdr_oku(os.path.join(yol.PROJE, 'blender', 'gok', D.get('resim', G['resim']) + '.hdr'), (a0, a1))[:, ::-1]; W = f.shape[1]; en = D.get('en', 110); c = (.5 + D.get('yon', -90) / 360 - G['_kay']) * W; n = int(round(en / 360 * W)); X = (np.arange(n) + int(round(c - n / 2))) % W; f = f[:, X] * G.get('guc', 1.)
     w, h = D.get('boy', (4096, 2048)); f = np.dstack([np.asarray(Image.fromarray(np.ascontiguousarray(f[..., i])).resize((w, h), Image.LANCZOS)) for i in range(3)]); f = np.maximum(f, 0); mor = np.clip((f[..., 2] - f[..., 0]) / np.maximum(f[..., 2], 1e-4), 0, 1)[..., None] * D.get('mor', .3); f = f * (1 + mor * np.array([-.7, .22, .05], np.float32))   # fotoğraf makinesinin mora kaçan mavisi gök mavisine
     y = (f @ np.array([.2126, .7152, .0722], np.float32))[..., None]; f = np.maximum(y + (f - y) * D.get('canli', 1.), 0) * (np.maximum(y, 1e-4) / .8) ** (D.get('karsit', 1.) - 1); o = D.get('olcek', 1.5); return f, dict(gok=[math.radians(D.get('yon', -90)), math.radians(en / o), math.radians(D.get('taban', 0)), math.radians((a1 - a0) / o)])
+def bulan(m, s):   # ayrık Gauss bulanıklığı (h, w, c)
+    r = int(s * 2.5); g = np.exp(-.5 * (np.arange(-r, r + 1) / s) ** 2).astype(np.float32); g /= g.sum()
+    for e in (0, 1): p = np.pad(m, [(r, r) if i == e else (0, 0) for i in range(3)], 'edge'); m = sum(g[i] * np.take(p, np.arange(m.shape[e]) + i, e) for i in range(2 * r + 1))
+    return m
 def mips(a, srgb, minsz=1, cov=None):
     """a: (h,w,4) 0..1; srgb ise rgb doğrusal uzayda ortalanır; cov: alfa kapsama koruması eşiği"""
     out = [a]; b = a.copy()
@@ -65,9 +69,14 @@ def enc_astc(png, block, srgb, tmp):
     o = tmp + '.astc'; subprocess.run([ASTC, '-cs' if srgb else '-cl', png, o, block, '-medium', '-silent', '-j', '2'], check=True); d = open(o, 'rb').read(); return d[16:]
 def enc_pak(png, codec, tmp, srgb):
     o = tmp + '.' + codec; subprocess.run([ETC, '-c', codec, '--linear', png, o], check=True, stdout=subprocess.DEVNULL); return open(o, 'rb').read()[52:]
+def duzle(a, k):
+    """tekrarı ele veren iri lekeleri açar: yüzeyin kendi ince dokusu kalır, geniş renk/parlaklık dalgası k kadar düzleşir, renk sapması nötre çekilir (bina rengi kodda verilir)"""
+    h, w = a.shape[:2]; n = 64; r = a[:, :, :3].reshape(n, h // n, n, w // n, 3).mean((1, 3)); f = [np.fft.fftfreq(n)[:, None], np.fft.fftfreq(n)[None]]; g = np.exp(-2 * (np.pi * 1.6) ** 2 * (f[0] ** 2 + f[1] ** 2))
+    b = np.fft.ifft2(np.fft.fft2(r, axes=(0, 1)) * g[..., None], axes=(0, 1)).real.astype(np.float32); b = np.pad(b, ((2, 2), (2, 2), (0, 0)), 'wrap'); q = n + 4
+    b = np.dstack([np.asarray(Image.fromarray(b[:, :, c]).resize((w * q // n, h * q // n), Image.BICUBIC))[2 * h // n:, 2 * w // n:][:h, :w] for c in range(3)]); O = r.mean((0, 1)); O = O + (O.mean() - O) * k; o = a.copy(); o[:, :, :3] = np.clip(a[:, :, :3] * (1 - k + k * O / np.maximum(b, .02)), 0, 1); return o
 def zeminler(T):
     """zemin dizileri: masaüstü biçimi (bc7) tam boy, telefon biçimleri en çok 1024"""
-    global FMT; F = FMT; A = {k: [load(bul(f'tiles/{t}_{e}.png')) for t in T] for k, e in (('a', 'albedo'), ('n', 'nra'))}; buyuk = A['a'][0].shape[0] > 1024
+    global FMT; F = FMT; A = {k: [load(bul(f'tiles/{t}_{e}.png')) for t in T] for k, e in (('a', 'albedo'), ('n', 'nra'))}; import maps; D = getattr(maps, 'AYAR', {}).get('duzle', {}); A['a'] = [duzle(a, D[t]) if t in D else a for a, t in zip(A['a'], T)]; buyuk = A['a'][0].shape[0] > 1024
     for fm, kucuk in (([f for f in F if f == 'bc7'], False), ([f for f in F if f != 'bc7'], True)) if buyuk else ((F, False),):
         FMT = fm
         if fm:
@@ -75,7 +84,7 @@ def zeminler(T):
     FMT = F
 def encode(name, layers, srgb, block, cov=None, minsz=1, rgb=False, ek={}):
     """layers: dizi katmanları listesi. .tex kabı: 'YTEX' + u32 başlık boyu + JSON + mip verileri"""
-    M = [mips(a if a.shape[2] == 4 else np.dstack([a, np.ones(a.shape[:2], np.float32)]), srgb, minsz, cov) for a in layers]; n = len(M[0]); td = tempfile.mkdtemp(dir=WORK)
+    tam = lambda a: a if a.shape[2] == 4 else np.dstack([a, np.ones(a.shape[:2], np.float32)]); M = [mips(tam(a), srgb, minsz, cov) if FMT != ['webp'] else [tam(a)] for a in layers]; n = len(M[0]); td = tempfile.mkdtemp(dir=WORK)
     def job(t):
         l, m = t; a = (np.clip(M[l][m], 0, 1) * 255 + .5).astype(np.uint8); h, w = a.shape[:2]; f = f'{td}/{l}_{m}'; Image.fromarray(a).save(f + '.png', compress_level=1); r = {}
         if 'astc' in FMT: r['astc'] = enc_astc(f + '.png', block, srgb, f)
@@ -115,6 +124,7 @@ def probe(eq, size=128, nm=6):
             out.append(rgb9e5(c).tobytes())
     return b''.join(out)
 
+if 'atlas' in args: what = [w for w in what if w in args] + ['shared']
 if 'shared' in what:
     import types; sys.modules['bpy'] = types.SimpleNamespace(types=types.SimpleNamespace(NodeSocket=int)); sys.modules['bmesh'] = types.SimpleNamespace(); sys.modules['mathutils.bvhtree'] = types.SimpleNamespace(BVHTree=0); mu = types.SimpleNamespace(Vector=0, Matrix=0, Euler=0, Quaternion=0); sys.modules['mathutils'] = mu
     import assets as A, doga
@@ -131,14 +141,15 @@ if 'shared' in what:
         return out
     for n, (x, y, r) in R.items():
         px = int(r * S); x, y = int(x * S), int(y * S); al, nm, om = (load(bul(f'assets/{n}_{k}.png')) for k in ('albedo', 'normal', 'orm')); al, nm, om = ada_doldur(al, nm, om); a[y:y + px, x:x + px, :3] = al[..., :3]; a[y:y + px, x:x + px, 3] = np.clip(.5 + .5 * om[..., 2] - .5 * np.minimum(al[..., 3] * 1.7, 1), 0, 1); b[y:y + px, x:x + px] = np.dstack([nm[..., 0], nm[..., 1], om[..., 1], om[..., 0]])
-    encode('atlas_a', [a], True, '6x6', minsz=32); encode('atlas_n', [b], False, '6x6', minsz=32)
-    import maps; AY = getattr(maps, 'AYAR', {}); T = AY.get('zeminler', ['moss', 'dirt', 'pebbles', 'litter']); zeminler(T)
-    f = load(bul('tiles/foliage_albedo.png'))
-    if AY.get('yaprak'): g_ = f[..., :3] @ np.array([.3, .5, .2], np.float32); f[..., :3] = np.clip(g_[..., None] * np.array(AY['yaprak'], np.float32), 0, 1)   # bitki rengi: (r, g, b) çarpanı, ör. kuru ot (2.0, 1.6, .9)
-    encode('foliage_a', [f], True, '5x5', cov=.45, minsz=8); fn = load(bul('tiles/foliage_nra.png')); encode('foliage_n', [fn], False, '6x6', minsz=8); encode('table', [load(bul(f"tiles/{T[0] if AY.get('dunya') == 'acik' else 'table'}_albedo.png"))[..., :3]], True, '8x8')
-    gk = AY.get('gok', {}); e = hdr_gok(gk) if not HARITALAR and gk.get('resim') else np.full((256, 512, 3), .5, np.float32) if not HARITALAR and not os.path.exists(bul('env.npy')) else np.load(bul('env.npy')).astype(np.float32);   # haritasız dünya göğünü oyunda çizer
-    encode('env', [np.sqrt(np.clip(e / 12, 0, 1))], False, '6x6', minsz=8)
-    if gk.get('dilim') and gk.get('resim'): f, k = gok_dilim(gk); encode('gokd', [np.sqrt(np.clip(f / 4, 0, 1))], False, '5x5', minsz=8, ek=k)
+    with ThreadPoolExecutor(2) as iki: list(iki.map(lambda q: encode(q[0], [q[1]], q[2], '6x6', minsz=32), (('atlas_a', a, True), ('atlas_n', b, False))))
+    if 'atlas' not in args:   # paketle atlas: yalnız pişen varlıklar (araç, eşya) yenilenir
+        import maps; AY = getattr(maps, 'AYAR', {}); T = AY.get('zeminler', ['moss', 'dirt', 'pebbles', 'litter']); zeminler(T)
+        f = load(bul('tiles/foliage_albedo.png'))
+        if AY.get('yaprak'): g_ = f[..., :3] @ np.array([.3, .5, .2], np.float32); f[..., :3] = np.clip(g_[..., None] * np.array(AY['yaprak'], np.float32), 0, 1)   # bitki rengi: (r, g, b) çarpanı, ör. kuru ot (2.0, 1.6, .9)
+        encode('foliage_a', [f], True, '5x5', cov=.45, minsz=8); fn = load(bul('tiles/foliage_nra.png')); encode('foliage_n', [fn], False, '6x6', minsz=8); encode('table', [load(bul(f"tiles/{T[0] if AY.get('dunya') == 'acik' else 'table'}_albedo.png"))[..., :3]], True, '8x8')
+        gk = AY.get('gok', {}); e = hdr_gok(gk) if not HARITALAR and gk.get('resim') else np.full((256, 512, 3), .5, np.float32) if not HARITALAR and not os.path.exists(bul('env.npy')) else np.load(bul('env.npy')).astype(np.float32);   # haritasız dünya göğünü oyunda çizer
+        encode('env', [np.sqrt(np.clip(e / 12, 0, 1))], False, '6x6', minsz=8)
+        if gk.get('dilim') and gk.get('resim'): f, k = gok_dilim(gk); encode('gokd', [np.sqrt(np.clip(f / 4, 0, 1))], False, '5x5', minsz=8, ek=k)
     G = {n: [*R[n], dict(json.load(open(bul(f'assets/{n}.json'))))] for n in R}; geo = {}; blob = b''
     def add(k, a):
         global blob; geo[k] = [len(blob), a.dtype.str, list(a.shape)]; blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4)
@@ -150,15 +161,46 @@ if 'shared' in what:
     open(WORK + '/geo/shared.bin', 'wb').write(blob); json.dump(dict(geo=geo, rects=G), open(WORK + '/geo/shared.json', 'w'))
 if 'zemin' in what and 'shared' not in what: import maps; zeminler(getattr(maps, 'AYAR', {}).get('zeminler', ['moss', 'dirt', 'pebbles', 'litter']))
 if 'karakter' in what:
+    import glob
+    def kisi_doku(n):   # karakterler ayrı süreçlerde, yalnız değişen kodlanır
+        jf = bul(f'karakter/{n}.json')
+        if os.path.exists(jf) and isinstance(json.load(open(jf)).get('doku'), str): return   # başka ağın dokusunu kullanır
+        P = [bul(f'karakter/{n}_{k}.png') for k in ('albedo', 'normal', 'orm')]; C = [f'{OUT}/{fm}/k_{n}_{q}.tex' for fm in FMT for q in 'an']
+        if any(not os.path.exists(p) for p in P): raise RuntimeError(f'{n} pişmemiş: gametor karakter {n}')   # işçide sys.exit olmaz: süreç ölür, Pool.map sonsuza dek bekler
+        if all(os.path.exists(c) for c in C) and min(map(os.path.getmtime, C)) > max(map(os.path.getmtime, P)): return
+        a, b, o = map(load, P); encode(f'k_{n}_a', [np.dstack([a[..., :3], o[..., 3]])], True, '6x6', minsz=8); encode(f'k_{n}_n', [np.dstack([b[..., 0], b[..., 1], o[..., 1], o[..., 0]])], False, '6x6', minsz=8)
+    def kumas(n, z, boy):   # üst ve alt giysinin baskın rengi (kök uzayında): oyunda kıyafet boyama kumaşı buna göre ayırır
+        f = f'karakter/{n}_albedo.png'; im = np.asarray(Image.open(bul(f)).convert('RGB')).astype(np.float32) / 255; T = z['idx']; p = z['pos'][T].mean(1); u = z['uv'][T].mean(1); e = z['pos'][T]; al = np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1)
+        c = im[np.clip((1 - u[:, 1] % 1) * im.shape[0], 0, im.shape[0] - 1).astype(int), np.clip(u[:, 0] % 1 * im.shape[1], 0, im.shape[1] - 1).astype(int)]; l = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); r = np.maximum(l[:, 0], .01); ten = (l[:, 1] / r > .36) & (l[:, 1] / r < .78) & (l[:, 2] / r > .16) & (l[:, 2] / r < .68) & (l[:, 0] > .15); h = p[:, 2] / boy; g = np.abs(p[:, 0]) < .2
+        def bas(m):
+            m = m & ~ten
+            if al[m].sum() <= 0: return None
+            q = np.sqrt(l[m]); w = al[m]; k = np.linalg.norm(q[:, None] - q[None], axis=2) < .12; i = (k * w).sum(1).argmax(); return np.average(q[k[i]], axis=0, weights=w[k[i]])
+        a, b = bas((h > .60) & (h < .79) & g), bas((h > .28) & (h < .47))
+        if a is None or (b is not None and .07 <= np.linalg.norm(a - b) < .2): return None   # üstle alt ayırt edilemiyorsa boyanmaz: renk ele ve pantolona taşar
+        return [np.round(a, 3).tolist(), [-1, -1, -1] if b is None or np.linalg.norm(a - b) < .07 else np.round(b, 3).tolist()]
+    from multiprocessing import get_context
+    KL = list(yol.OYUN.get('karakterler', [])); ES = yol.OYUN.get('elsetleri', [])
+    if ES:   # hazır el setleri (elseti.py): kol + silah ağları karakter gibi paketlenir, klipler ayrı dosya
+        if not os.path.exists(bul('elseti.json')): sys.exit('el setleri yok: gametor elseti')
+        ej = json.load(open(bul('elseti.json'))); KL += sorted({ej[a]['kol'] for a in ES} | {'el_' + a for a in ES} | {ej[a]['kovan'] for a in ES if ej[a].get('kovan')}); json.dump({a: ej[a] for a in ES}, open(OUT + '/elseti.json', 'w'), separators=(',', ':')); shutil.copyfile(bul('elseti.bin'), OUT + '/elseti.bin')
+    for f_ in glob.glob(f'{OUT}/*/k_*_[an].tex'):   # listeden çıkan karakterin dokusu pakette kalmaz
+        if os.path.basename(f_)[2:-6] not in KL: os.remove(f_)
+    L_ = KL; IS = min(5, max(1, J // 2), len(L_) or 1); J = max(1, J // IS)
+    try:
+        with get_context('fork').Pool(IS) as h_: h_.map(kisi_doku, L_, 1)
+    except RuntimeError as e: sys.exit(str(e))
     geo = {}; blob = b''; info = {}
-    for n in yol.OYUN.get('karakterler', []):
+    for n in KL:
         f = bul(f'karakter/{n}.npz')
         if not os.path.exists(f): sys.exit(f'{n} pişmemiş: gametor karakter {n}')
-        a, b, o = (load(bul(f'karakter/{n}_{k}.png')) for k in ('albedo', 'normal', 'orm')); encode(f'k_{n}_a', [np.dstack([a[..., :3], o[..., 3]])], True, '6x6', minsz=8); encode(f'k_{n}_n', [np.dstack([b[..., 0], b[..., 1], o[..., 1], o[..., 0]])], False, '6x6', minsz=8); z = np.load(f)
+        z = np.load(f)
         for k in ('pos', 'nrm', 'uv', 'idx', 'joint', 'wt'): v = z[k].astype('<i4' if k in ('idx', 'joint') else '<f4'); geo[f'{n}/{k}'] = [len(blob), v.dtype.str, list(v.shape)]; blob += v.tobytes()
-        info[n] = dict(kemik=np.round(z['kemik'], 5).tolist(), hiza=np.round(z['hiza'], 6).tolist()); jf = bul(f'karakter/{n}.json'); st = json.load(open(jf)).get('stil') if os.path.exists(jf) else None; info[n].update(dict(stil=st) if st else {})
+        info[n] = dict(kemik=np.round(z['kemik'], 5).tolist(), hiza=np.round(z['hiza'], 6).tolist()); jf = bul(f'karakter/{n}.json'); st = json.load(open(jf)) if os.path.exists(jf) else {}; info[n].update({'kumas': kumas(n, z, st['boy']), 'boy': round(st['boy'], 3)} if st.get('foto') and st.get('boy') else {}); info[n].update({k: st[k] for k in ('stil', 'foto', 'el', 'doku') if st.get(k) and (k != 'doku' or isinstance(st[k], str))})
     open(WORK + '/geo/karakter.bin', 'wb').write(blob); json.dump(dict(geo=geo, info=info), open(WORK + '/geo/karakter.json', 'w'))
-    for k in ('bin', 'json'): shutil.copyfile(f'{yol.MOTOR}/hareket/hareket.{k}', f'{OUT}/hareket.{k}')
+    for k in ('bin', 'json'):
+        shutil.copyfile(f'{yol.MOTOR}/hareket/hareket.{k}', f'{OUT}/hareket.{k}')
+        if any(i.get('foto') for i in info.values()): shutil.copyfile(f'{yol.MOTOR}/hareket/insan.{k}', f'{OUT}/insan.{k}')   # gerçek insan hareketleri (Rocketbox) yalnız kullanan oyuna girer
 if 'cephe' in what and yol.OYUN.get('cepheler'):   # fotoğraf cepheler (gametor.mjs cepheler): renk, gece ışığı, normal + pürüz + metal. Tablo doku başlığında gider
     TB = json.load(open(yol.MOTOR + '/pipeline/cepheler.json')); L = list(TB) if yol.OYUN['cepheler'] is True else yol.OYUN['cepheler']; C = yol.PROJE + '/blender/dokular/cephe/'; oku = lambda n, k, b=0.: load(f'{C}{n}_{k}.jpg') if os.path.exists(f'{C}{n}_{k}.jpg') else np.full((1024, 1024, 3), b, np.float32); E = []; N = []
     for n in L:
@@ -166,6 +208,18 @@ if 'cephe' in what and yol.OYUN.get('cepheler'):   # fotoğraf cepheler (gametor
         if not TB[n].get('isik'): t = (np.arange(1024) / 1024 * TB[n]['kat']) % 1; e = m[..., None] * (np.array([.86, .78, .62]) * (1 - .45 * t)[:, None])[:, None, :].astype(np.float32)   # ışık haritası yoksa cam alanı yanar
         E.append(e)
     encode('cephe_a', [oku(n, 'renk')[..., :3] for n in L], True, '6x6', ek=dict(tablo=[dict(ad=n, sutun=TB[n]['sutun'], kat=TB[n]['kat'], h=TB[n]['h'], kay=TB[n].get('kay', 0)) for n in L])); encode('cephe_e', E, True, '6x6'); encode('cephe_n', N, False, '6x6')
+if 'cop' in what:   # sokak çöpü (pipeline/cop.py)
+    if not os.path.exists(WORK + '/cop_a.png') or os.path.getmtime(WORK + '/cop_a.png') < os.path.getmtime(os.path.dirname(os.path.abspath(__file__)) + '/cop.py'): subprocess.run([sys.executable, os.path.dirname(os.path.abspath(__file__)) + '/cop.py', WORK], check=True)
+    encode('cop_a', [load(WORK + '/cop_a.png')[::-1]], True, '6x6', cov=.45, minsz=8); shutil.copyfile(WORK + '/cop.json', OUT + '/cop.json')
+if 'ic' in what:   # camın arkasındaki odalar (blender/ic_mekan.py): alfa = camdan uzaklık; üstte 4x2 dükkân, altta 8 ev
+    IC = ['giyim', 'kafe', 'kitapci', 'market', 'eczane', 'lokanta', 'elektronik', 'antika'], ['salon1', 'salon2', 'salon3', 'yatak', 'mutfak', 'ofis1', 'ofis2', 'yemek']; q = np.zeros((2048, 4096, 4), np.float32)
+    for i, n in enumerate(IC[0] + IC[1]):   # en altta her odanın eşyasız, bulanık arka planı: derin pikseller ağır basar
+        a = np.load(bul(f'ic/{n}.npy')); d = i < 8; w, h = (1024, 704) if d else (512, 512); b = np.dstack([np.asarray(Image.fromarray(a[..., :3]).resize((w, h), Image.LANCZOS)), np.asarray(Image.fromarray(a[..., 3]).resize((w, h), Image.NEAREST))]).astype(np.float32) / 255; y, x = (i // 4 * 704, i % 4 * 1024) if d else (1408, (i - 8) * 512); q[y:y + h, x:x + w] = b
+        k = np.asarray(Image.fromarray(a).resize((256, 128), Image.BOX)).astype(np.float32) / 255; oW, oH, oD, oK = (4.2, 3.1, 5., 4.) if d else (3.6, 2.7, 3.8, 3.4); u, v = np.meshgrid(np.abs((np.arange(256) + .5) / 128 - 1), np.abs((np.arange(128) + .5) / 64 - 1)); kab = np.minimum(oK * (1 / np.maximum(u, v) - 1), oD)[..., None]   # boş odanın uzaklığı
+        W_ = np.where(k[..., 3:] * oD > kab - .4, 1, 0).astype(np.float32); T_ = 0
+        for sg, ag_ in ((24, 1e-5), (8, 1e-3), (3, .05), (1, 1)): T_ = T_ + ag_ * bulan(k[..., :3] * W_, sg); q[1920:, i * 256:i * 256 + 256, 3:] += ag_ * bulan(W_, sg)
+        q[1920:, i * 256:i * 256 + 256, :3] = T_ / np.maximum(q[1920:, i * 256:i * 256 + 256, 3:], 1e-9); q[1920:, i * 256:i * 256 + 256, 3] = 1
+    encode('ic_a', [q[::-1]], True, '6x6', minsz=8)
 if 'agac' in what:   # taranmış ağaçlar (blender/taranmis.py): agac.bin kartlar ve gövde, agac_tam.bin tek tek yapraklar (yalnız ultra kademe indirir)
     L = yol.OYUN['agaclar']; img = lambda n, k, s=None: load(bul(f'agac/{n}_{k}.png'))[::-1] if s is None else np.asarray(Image.open(bul(f'agac/{n}_{k}.png')).convert('RGBA').resize((s, s), Image.LANCZOS)).astype(np.float32) / 255
     def kenar(a):   # saydam yerler komşu yaprağın rengini alır; uzakta kenar kararmaz
@@ -189,7 +243,7 @@ if 'agac' in what:   # taranmış ağaçlar (blender/taranmis.py): agac.bin kart
             tab.append(q)
         open(f'{OUT}/{ad}.bin', 'wb').write(blob); json.dump(dict(ad=L, tablo=tab), open(f'{OUT}/{ad}.json', 'w')); print(ad, len(blob) // 1024, 'KB')
 for m in what:
-    if m in ('shared', 'zemin', 'karakter', 'agac', 'cephe'): continue
+    if m in ('shared', 'zemin', 'karakter', 'agac', 'cephe', 'cop', 'ic', 'atlas', 'bos'): continue
     D = f'{WORK}/maps/{m}'; O = f'{OUT}/{m}'; os.makedirs(O, exist_ok=True)
     def lm(z):
         v = z['vis'].astype(np.float32); a = z['amb'].astype(np.float32); f = v.shape[0] // a.shape[0]

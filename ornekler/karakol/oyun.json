@@ -28,7 +28,10 @@
   "karakterler": [
     "asker",
     "nisanci",
-    "teknisyen",
-    "kollar"
+    "teknisyen"
+  ],
+  "elsetleri": [
+    "tabanca",
+    "durbunlu"
   ]
 }

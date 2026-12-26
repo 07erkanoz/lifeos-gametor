@@ -10,17 +10,28 @@ uniform samplerCube tProbeA, tProbeB; uniform sampler2D tLMT;
 vec4 lmDecode(vec4 t){ return vec4(t.rgb*t.rgb*4., t.a); }
 vec2 mapUV(vec2 xz){ return vec2(xz.x, -xz.y)/uProbe.y + .5; }
 #ifdef GOK
-float bulutGolge(vec3 wp){ if(uHava.x<.02) return 1.; vec2 q = (wp.xz+uSun.xz/max(uSun.y,.15)*400.)*.0011+uHava.z*vec2(.0022,.0009); float n = textureLod(tGur,q,1.).r*.65+textureLod(tGur,q*2.7+.3,1.).g*.35; float k = mix(.74,.24,uHava.x); return mix(1.,.30,smoothstep(k,k+.14,n)*(1.-smoothstep(.75,1.,uHava.x))); }
-float kademe(int i, vec3 wp, float r){ vec3 p = (uGM[i]*vec4(wp,1.)).xyz; float t = uGAyar.y*r, L = float(i); return (texture(tShadow,vec4(p.xy+vec2(-.4,-1.1)*t,L,p.z))+texture(tShadow,vec4(p.xy+vec2(1.1,-.4)*t,L,p.z))+texture(tShadow,vec4(p.xy+vec2(-1.1,.4)*t,L,p.z))+texture(tShadow,vec4(p.xy+vec2(.4,1.1)*t,L,p.z)))*.25; }
-float dynShadow(vec3 wp){
-  float d = distance(uCam.xyz,wp); int n = int(uGAyar.x+.5), i = d<uGS.x ? 0 : d<uGS.y ? 1 : d<uGS.z ? 2 : 3; if(i>=n) return bulutGolge(wp);
-  float s = kademe(i,wp,1.), son = uGS[i], k = smoothstep(son*.88,son,d); if(k>0.) s = mix(s, i+1<n ? kademe(i+1,wp,1.) : 1., k); return s*bulutGolge(wp);
+// bulut örtüsü (0..1): gökteki hacimli bulut da yerdeki gölgesi de buradan okur; p: rüzgârla kaymış yer (m)
+float ortu(vec2 p, float b){ float n = textureLod(tGur,p*.000085,0.).r*.62+textureLod(tGur,p*.00023+.3,0.).g*.38, k = mix(.74,-.06,b); return smoothstep(k,k+.36,n); }
+float bulutGolge(vec3 wp){ if(uHava.x<.02) return 1.; vec2 q = wp.xz+uSun.xz/max(uSun.y,.12)*1500.+uHava.z*vec2(16.,7.); return mix(1.,.16,smoothstep(.12,.75,ortu(q,uHava.x))*(1.-smoothstep(.72,.95,uHava.x))); }
+// Çadır süzgeç: teksel içindeki yere göre ağırlıklı; kenar teksel teksel basamaklanmaz, ızgara kayınca titremez. 3x3: 4 örnek, 5x5: 9 örnek
+float cadir(int i, vec3 p){ float L = float(i), t = uGAyar.y; vec2 u = p.xy/t, b = floor(u+.5), s = u+.5-b; b -= .5;
+#ifdef HQ
+  if(i==0){ vec3 X = vec3(4.-3.*s.x,7.,1.+3.*s.x), Y = vec3(4.-3.*s.y,7.,1.+3.*s.y), U = vec3((3.-2.*s.x)/X.x-2.,(3.+s.x)/7.,s.x/X.z+2.), V = vec3((3.-2.*s.y)/Y.x-2.,(3.+s.y)/7.,s.y/Y.z+2.); float r = 0.; for(int j=0;j<3;j++) for(int k=0;k<3;k++) r += X[k]*Y[j]*texture(tShadow,vec4((b+vec2(U[k],V[j]))*t,L,p.z)); return r/144.; }
+#endif
+  vec2 A = 3.-2.*s, B = 1.+2.*s, c = (2.-s)/A-1., d = s/B+1.; return (A.x*A.y*texture(tShadow,vec4((b+c)*t,L,p.z))+B.x*A.y*texture(tShadow,vec4((b+vec2(d.x,c.y))*t,L,p.z))+A.x*B.y*texture(tShadow,vec4((b+vec2(c.x,d.y))*t,L,p.z))+B.x*B.y*texture(tShadow,vec4((b+d)*t,L,p.z)))/16.; }
+// ng: yüzeyin düz normali. Pay kademenin teksel boyuyla ve ışığın eğikliğiyle büyür: ne kendi üstüne gölge çizgisi düşer ne gölge ayaktan kopar
+float golgeN(vec3 wp, vec3 ng){
+  float d = distance(uCam.xyz,wp), eg = sqrt(max(1.-pow(max(dot(ng,uSun.xyz),0.),2.),0.)); int n = int(uGAyar.x+.5), i = d<uGS.x ? 0 : d<uGS.y ? 1 : d<uGS.z ? 2 : 3; vec3 p = vec3(0.); bool ic = false;
+  for(int j=0;j<4;j++){ if(i>=n) break; p = (uGM[i]*vec4(wp+ng*(.012+uGT[i]*(.5+1.7*eg)),1.)).xyz; if(max(abs(p.x-.5),abs(p.y-.5))<.492){ ic = true; break; } i++; }   // harita kaplamıyorsa bir sonrakine geç
+  if(!ic) return bulutGolge(wp); float s = cadir(i,p), son = uGS[i], k = smoothstep(son*.86,son,d);
+  if(k>0.){ float s1 = 1.; if(i+1<n){ vec3 q = (uGM[i+1]*vec4(wp+ng*(.012+uGT[i+1]*(.5+1.7*eg)),1.)).xyz; s1 = cadir(i+1,q); } s = mix(s,s1,k); } return s*bulutGolge(wp);
 }
+float dynShadow(vec3 wp){ return golgeN(wp,uSun.xyz); }
 // yüzeye gökten ve çevreden gelen ışık
 vec3 gokAmb(vec3 n){ float u = n.y*.5+.5; vec3 c = mix(uUfuk.rgb,uYukari.rgb,smoothstep(.45,1.,u)); return mix(uYerIsik.rgb,c,smoothstep(.12,.62,u)); }
 // aynı ışık, yapıların kapattığı gök ve çevreden seken ışıkla (ışık hacmi)
 vec3 gokAmbY(vec3 n, vec3 wp){ vec3 q = wp+n*2.2; vec3 u = vec3(q.x*uLambaK.w+.5,pow(clamp(q.y,0.,44.)/44.,1./1.7),q.z*uLambaK.w+.5); vec2 k = abs(u.xz-.5); float ic = smoothstep(.5,.46,max(k.x,k.y))*smoothstep(43.,36.,q.y); vec4 v = mix(vec4(uYerIsik.rgb*.30,1.),texture(tHacim,vec3(u.x,u.z,u.y)),ic);
-  float y = n.y; vec3 gk = mix(uUfuk.rgb,uYukari.rgb,smoothstep(-.3,1.,y)); gk = mix(vec3(dot(gk,vec3(.25,.6,.15))),gk,.62); return gk*2.3*(.5+.5*y)*v.a + v.rgb*(2.6-1.*y); }
+  float y = n.y; vec3 gk = mix(uUfuk.rgb,uYukari.rgb,smoothstep(-.3,1.,y)); gk = mix(vec3(dot(gk,vec3(.25,.6,.15))),gk,.62); return gk*1.5*(.5+.5*y)*v.a + v.rgb*(1.5-.75*y); }
 vec3 lambaIsik(vec3 wp, vec3 n){ if(uUfuk.w<.01) return vec3(0.); vec2 q = (wp.xz+n.xz*1.2)*uLambaK.w+.5; vec4 l = texture(tLamba,q); float h = max(wp.y,0.); float y = exp(-max(h-5.,0.)*.55)*mix(.75,1.,smoothstep(0.,4.,h)); return l.rgb*l.rgb*uLambaK.rgb*uUfuk.w*y*(.45+.55*abs(n.y)+.25*(1.-abs(n.y))); }
 // yakındaki araçların farları: uFar xy konum, zw yön; uYukari.w kaç araç
 vec3 farIsik(vec3 wp, vec3 n){ vec3 c = vec3(0.); int k = int(uYukari.w+.5); for(int i=0;i<8;i++){ if(i>=k) break; vec4 f = uFar[i]; vec2 d = wp.xz-f.xy; float il = dot(d,f.zw), ya = d.x*f.w-d.y*f.z; if(il<.1||il>34.) continue; float g = .75+il*.24; float y = exp(-ya*ya/(g*g))*smoothstep(.1,2.2,il)*(1.-smoothstep(18.,34.,il))/(1.+il*il*.010)*(1.-smoothstep(.75,1.6,wp.y-il*.012)); vec3 L = normalize(vec3(-f.z*il,.65-wp.y,-f.w*il)); c += vec3(1.,.93,.80)*y*(max(dot(n,L),0.)*1.1+.34*max(n.y,0.)); } return c*11.; }
@@ -79,7 +90,7 @@ vec3 headlight(vec3 wp, vec3 n){ vec3 d = wp-uHL.xyz; float l = max(length(d),1e
 vec3 shade(vec3 wp, vec3 alb, vec3 n, float rough, float metal, float ao, vec3 amb, float vis){
   vec3 v = normalize(uCam.xyz-wp); float nv = max(dot(n,v),.03), nl = max(dot(n,uSun.xyz),0.); vec3 f0 = mix(vec3(.04),alb,metal), dif = alb*(1.-metal);
   vec3 h = normalize(v+uSun.xyz); float nh = max(dot(n,h),0.), vh = max(dot(v,h),0.); float a = max(filtreliAlfa(n,rough),.02);
-  vec3 F = fresnelSchlick(f0,vh);
+  float t5 = 1.-vh; t5 *= t5*t5*t5*t5; vec3 F = f0+(max(vec3(1.-rough),f0)-f0)*t5;   // pürüzlü yüzey eğik bakışta aynalaşmaz: toprak ve çim güneşe karşı sütlenmez
   vec3 sun = uSunCol.rgb*vis*nl; vec3 am = amb*uAmb.rgb;
   float hemi = .72+.28*n.y; 
 #ifdef GOK

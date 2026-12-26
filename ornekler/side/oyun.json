@@ -1,0 +1,63 @@
+{
+  "ad": "Side",
+  "kimlik": "com.gametor.side",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "side.local",
+  "yon": "yatay",
+  "haritalar": [],
+  "paylasilan": [
+    "../../motor/ortak",
+    "../sehir/work",
+    "../karakol/work"
+  ],
+  "kaynaklar": {
+    "asphalt_04": "2k",
+    "coast_sand_01": "2k",
+    "concrete_pavement": "2k",
+    "pavement_05": "2k",
+    "painted_plaster_wall": "2k",
+    "white_plaster_02": "2k",
+    "medieval_blocks_05": "2k",
+    "medieval_blocks_06": "2k",
+    "dry_ground_rocks": "2k",
+    "exterior_wall_cladding": "2k",
+    "concrete_layers_02": "2k",
+    "leafy_grass": "2k",
+    "stadium_limestone_gravel_floor": "2k",
+    "grey_roof_01": "2k",
+    "clay_roof_tiles_02": "2k",
+    "factory_wall": "2k"
+  },
+  "zeminBoy": 2048,
+  "cop": true,
+  "karakterler": [
+    "Male_Adult_01",
+    "Male_Adult_03",
+    "Male_Adult_05",
+    "Male_Adult_08",
+    "Male_Adult_10",
+    "Male_Adult_14",
+    "Female_Adult_01",
+    "Female_Adult_02",
+    "Female_Adult_05",
+    "Female_Adult_07",
+    "Female_Adult_11",
+    "Female_Adult_14",
+    "Male_Adult_02",
+    "Male_Adult_04",
+    "Male_Adult_07",
+    "Male_Adult_12",
+    "Male_Adult_16",
+    "Female_Adult_03",
+    "Female_Adult_04",
+    "Female_Adult_06",
+    "Female_Adult_09",
+    "Female_Adult_13"
+  ],
+  "agaclar": [
+    "tree_small_02",
+    "jacaranda_tree",
+    "island_tree_01"
+  ]
+}

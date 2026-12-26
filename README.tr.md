@@ -124,6 +124,14 @@ Sürüm 0.2, erken aşama. Üst sınıf bir telefonda (Adreno 840) saniyede 60 k
 
 ## Kaynaklar ve lisans
 
-Dışarıdan alınan her şey CC0 1.0: modeller ve dokular [Poly Haven](https://polyhaven.com), sokak feneri Khronos glTF örnekleri, hareket klipleri [Quaternius](https://quaternius.com), insan gövdeleri [MakeHuman](http://www.makehumancommunity.org). Büyük taramalar depoda yoktur; indirme komutları ilgili oyunun `blender/assets.py` ya da `modeller.json` dosyasındadır.
+Aşağıda lisansı ayrıca yazılanlar dışında alınan her şey CC0 1.0: modeller ve dokular [Poly Haven](https://polyhaven.com), sokak feneri Khronos glTF örnekleri, hareket klipleri [Quaternius](https://quaternius.com), insan gövdeleri [MakeHuman](http://www.makehumancommunity.org). Büyük taramalar depoda yoktur; indirme komutları ilgili oyunun `blender/assets.py` ya da `modeller.json` dosyasındadır.
 
-Motor ve örnekler [MIT](LICENSE) lisanslıdır; ücretsiz ya da ticari oyunlarda kullanabilirsin.
+Lisansı farklı olanlar:
+
+- `ornekler/nitro` yarış arabası: "Car Concept" © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, değiştirildi, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- `motor/hareket/insan.*` klipleri: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT, © 2020 Microsoft ([bildirim](motor/hareket/ROCKETBOX-LICENSE.txt)). Kullanan oyun bu bildirimi taşımalı.
+- `ornekler/side/harita/side.json`: © OpenStreetMap katkıcıları ve Microsoft bina izleri, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Ağaç yerleri: Meta ve WRI, CC BY 4.0.
+- Araç paketi (depoda yok, indirilir): DanielZhabotinsky, own.guest, comrade1280, CC BY 4.0, değiştirildi. Kullandığın aracın yazarını künyeye yaz.
+- Silah takımı (depoda yok, indirilir): MIT, © 2026 Valle Morta contributors.
+
+Bunların dışında motor ve örnekler [MIT](LICENSE) lisanslıdır; ücretsiz ya da ticari oyunlarda kullanabilirsin.

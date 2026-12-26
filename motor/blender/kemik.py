@@ -23,6 +23,8 @@ def eslestir(adlar):
     """{ortak ad: modeldeki kemik adı}"""
     o = {}; omur = []
     for ham in adlar:
+        bp = re.match(r'^bip\d* ([lr]) finger(\d)(\d?)$', ham.lower())   # 3ds Max Biped: Finger0 başparmak, Finger1 işaret; ikinci hane boğum
+        if bp: o.setdefault(f"{('thumb', 'index', 'middle', 'ring', 'pinky')[int(bp[2])]}_0{int(bp[3] or 0) + 1}_{bp[1]}", ham); continue
         n = re.sub(r'^(def|org|mixamorig\d*|bip\d*|b|valvebiped|armature)[\-_: .]+', '', ham.lower()); n, s = _yan(n); k = re.sub(r'[^a-z0-9]', '', n); r = re.search(r'0*(\d+)$', k); i = int(r[1]) if r else 0; b = re.sub(r'\d+$', '', k); ad = None
         if 'twist' in k or 'leaf' in k or 'end' == k[-3:] or 'ik' == k[:2] or 'metacarpal' in k or 'palm' in k: continue
         if s:

@@ -1,0 +1,3 @@
+"""Side haritası burada pişmez: motor/js/semt.js açılışta kurar. Yalnız yüzey dokularının sırası verilir (sehir3b.js MALZEME ile aynı sıra)."""
+AYAR = dict(duzle={"foto_white_plaster_02": .85, "foto_painted_plaster_wall": .5, "foto_pavement_05": .5, "foto_coast_sand_01": .6}, zeminler=["foto_" + a for a in ('asphalt_04', 'coast_sand_01', 'concrete_pavement', 'pavement_05', 'painted_plaster_wall', 'white_plaster_02', 'medieval_blocks_05', 'medieval_blocks_06', 'dry_ground_rocks', 'exterior_wall_cladding', 'concrete_layers_02', 'leafy_grass', 'stadium_limestone_gravel_floor', 'grey_roof_01', 'clay_roof_tiles_02', 'factory_wall')])
+MAPS = {}

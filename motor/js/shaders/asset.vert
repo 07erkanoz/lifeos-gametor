@@ -18,7 +18,7 @@ void main(){
 #ifdef INST
   float s = iSR.x*4.25; mat3 R = instRot(iYaw*6.2831853,iTilt); vec3 b = iPos*(1./256.); vec3 l = aPos*uExt; vP = b + R*l*s; vN = R*aNrm.xyz; vLi = vec4(iLi.rgb*iLi.rgb*4.,iLi.a); vH = l.y*s;
 #elif defined(SKIN)
-  vec4 q = vec4(aPos*uExt,1.); mat3x4 B = skinMat(); vP = (uModel*vec4(q*B,1.)).xyz; vN = normalize(mat3(uModel)*(vec4(aNrm.xyz,0.)*B)); vLi = uLi; vH = 9.;
+  vec4 q = vec4(aPos*uExt,1.); mat3x4 B = skinMat(); vP = (uModel*vec4(q*B,1.)).xyz; vN = normalize(mat3(uModel)*(vec4(aNrm.xyz,0.)*B)); vLi = uLi; vH = q.y;   // duruş pozunda yerden yükseklik: kıyafet boyama üstü alttan ayırır
 #else
   vec3 yl = aPos*uExt, yn = aNrm.xyz;
 #ifdef HASAR

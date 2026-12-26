@@ -1,0 +1,192 @@
+{
+"m_walk_neutral": {
+"tur": "xy"
+},
+"m_walk_neutral_01": {
+"tur": "xy"
+},
+"m_walk_neutral_02": {
+"tur": "xy"
+},
+"m_walk_neutral_03": {
+"tur": "xy"
+},
+"m_walk_cool_01": {
+"tur": "xy"
+},
+"m_walk_slow_01": {
+"tur": "xy"
+},
+"m_walk_fast_01": {
+"tur": "xy"
+},
+"m_walk_stroll_01": {
+"tur": "xy"
+},
+"m_run_neutral_01": {
+"tur": "xy"
+},
+"m_run_slow_01": {
+"tur": "xy"
+},
+"m_run_fast_01": {
+"tur": "xy"
+},
+"f_walk_neutral": {
+"tur": "xy"
+},
+"f_walk_neutral_01": {
+"tur": "xy"
+},
+"f_walk_neutral_02": {
+"tur": "xy"
+},
+"f_walk_neutral_03": {
+"tur": "xy"
+},
+"f_walk_self-assured": {
+"tur": "xy"
+},
+"f_walk_slow_01": {
+"tur": "xy"
+},
+"f_walk_fast_01": {
+"tur": "xy"
+},
+"f_walk_stroll_01": {
+"tur": "xy"
+},
+"f_run_neutral_01": {
+"tur": "xy"
+},
+"f_run_slow_01": {
+"tur": "xy"
+},
+"f_run_fast_01": {
+"tur": "xy"
+},
+"m_walk_start": {
+"tur": "xy",
+"dongu": 0
+},
+"m_walk_stop": {
+"tur": "xy",
+"dongu": 0
+},
+"f_walk_start": {
+"tur": "xy",
+"dongu": 0
+},
+"f_walk_stop": {
+"tur": "xy",
+"dongu": 0
+},
+"m_idle_neutral_01": {
+"tur": "static",
+"hz": 15
+},
+"m_idle_neutral_02": {
+"tur": "static",
+"hz": 15
+},
+"m_idle_neutral_03": {
+"tur": "static",
+"hz": 15
+},
+"m_idle_look_around_01": {
+"tur": "static",
+"hz": 15
+},
+"m_idle_waiting_01": {
+"tur": "static",
+"hz": 15
+},
+"m_cell_phone_textmessage": {
+"tur": "static",
+"hz": 15
+},
+"m_cell_phone_talk_01": {
+"tur": "static",
+"hz": 15
+},
+"m_gestic_talk_neutral_01": {
+"tur": "static",
+"hz": 15
+},
+"m_gestic_talk_neutral_02": {
+"tur": "static",
+"hz": 15
+},
+"m_gestic_listen_neutral_01": {
+"tur": "static",
+"hz": 15
+},
+"m_gestic_listen_accept_01": {
+"tur": "static",
+"hz": 15
+},
+"m_drink_idle": {
+"tur": "static",
+"hz": 15
+},
+"m_sit_chair_idle_neutral_01": {
+"tur": "static",
+"hz": 15
+},
+"m_sit_chair_idle_look_around": {
+"tur": "static",
+"hz": 15
+},
+"m_wave_01": {
+"tur": "static",
+"hz": 15
+},
+"f_idle_neutral_01": {
+"tur": "static",
+"hz": 15
+},
+"f_idle_neutral_02": {
+"tur": "static",
+"hz": 15
+},
+"f_idle_neutral_03": {
+"tur": "static",
+"hz": 15
+},
+"f_idle_look_around_01": {
+"tur": "static",
+"hz": 15
+},
+"f_idle_waiting_01": {
+"tur": "static",
+"hz": 15
+},
+"f_cell_phone_textmessage": {
+"tur": "static",
+"hz": 15
+},
+"f_gestic_talk_neutral_01": {
+"tur": "static",
+"hz": 15
+},
+"f_gestic_talk_neutral_02": {
+"tur": "static",
+"hz": 15
+},
+"f_gestic_listen_neutral_01": {
+"tur": "static",
+"hz": 15
+},
+"f_gestic_listen_accept_01": {
+"tur": "static",
+"hz": 15
+},
+"f_sit_chair_idle_neutral_01": {
+"tur": "static",
+"hz": 15
+},
+"f_wave_01": {
+"tur": "static",
+"hz": 15
+}
+}

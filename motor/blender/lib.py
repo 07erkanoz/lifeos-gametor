@@ -155,6 +155,7 @@ class M:
         for l in list(s.em.inputs[0].links): L.remove(l)
         if m == 'color': s.put(s.em.inputs[0], s.ch['color'])
         elif m == 'emit': s.put(s.em.inputs[0], s.ch['emit'] if s.ch['emit'] else (0, 0, 0, 1))
+        elif m == 'alpha': s.put(s.em.inputs[0], s.ch.get('alpha', 1.))
         elif m == 'orm':
             if not hasattr(s, '_orm'):
                 c = s.n('ShaderNodeCombineColor'); s.put(c.inputs[0], s.ao(.9, 8)); s.put(c.inputs[1], s.ch['rough']); s.put(c.inputs[2], s.ch['metal']); s._orm = c.outputs[0]

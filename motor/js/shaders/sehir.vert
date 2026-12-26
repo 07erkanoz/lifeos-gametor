@@ -4,8 +4,8 @@ uniform vec4 uParca;
 layout(location=6) in vec4 iYer; layout(location=7) in vec4 iEk; uniform float uZaman, uRuz; out float vTon;
 vec3 yerles(vec3 p, out vec3 nn){ float c = cos(iEk.x), s = sin(iEk.x); mat3 R = mat3(c,0.,-s, 0.,1.,0., s,0.,c); vec3 l = R*(p*iEk.z)*iYer.w; p *= iEk.z*256.; float h = max(l.y-1.5,0.); float f = uZaman*1.3+iYer.x*.35+iYer.z*.27; l.xz += vec2(sin(f),cos(f*.83))*h*h*.0035*uRuz; if(aKT.y==11u||aKT.y==13u){ l += vec3(sin(uZaman*4.1+p.x*.013+p.y*.021),sin(uZaman*3.3+p.z*.017),cos(uZaman*3.7+p.y*.019))*.014*uRuz; } nn = R*aNrm.xyz; return iYer.xyz+l; }
 #endif
-#ifdef YB3
-#define MRK
+#ifdef AGAC
+#define MRK   /* yaprak dokusu türevle ölçeklenir: centroid türevi Adreno'da bozuyor */
 #else
 #define MRK centroid
 #endif
@@ -16,7 +16,7 @@ out vec2 vUV; flat out ivec2 vKt;
 #endif
 void main(){ 
 #ifdef AGAC
-  vec3 nn; vec3 p = yerles(aPos,nn); vUV = aUV*(1./256.)*iEk.w; /* iEk.w = ölçek x 256 */ vKt = ivec2(aKT);
+  vec3 nn; vec3 p = yerles(aPos,nn); vUV = aUV*iEk.w; vKt = ivec2(aKT);
 #else
   vec3 p = vec3(uParca.x,0.,uParca.y)+aPos*uParca.z;
 #endif
@@ -29,15 +29,11 @@ void main(){
 #else
   vP = vec3(uParca.x,0.,uParca.y)+aPos*uParca.z; vN = aNrm.xyz;
 #endif
-  vAO = aNrm.w*.5+.5; vUV = aUV*(1./256.); 
+  vAO = aNrm.w*.5+.5;
 #ifdef AGAC
-  vUV = aUV*(1./256.)*iEk.w; /* iEk.w = ölçek x 256 */
-#ifdef YB1
-  vUV = aUV*(1./32767.);
-#endif
-#ifdef YA3
-  vTon = iEk.w*64.;
-#endif
+  vUV = aUV*iEk.w;   // taranmış ağaçta öznitelik normalize gelir (iEk.w = 1): 1/32767 gibi küçük çarpanı Adreno sıfıra yuvarlıyor, yapraklar siliniyordu
+#else
+  vUV = aUV*(1./256.);
 #endif
   vR = aRenk; vE = ivec4(aEk); vK = ivec2(aKT); gl_Position = uVP*vec4(vP,1.); vD = gl_Position.w; }
 #endif

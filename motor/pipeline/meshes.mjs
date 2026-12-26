@@ -3,7 +3,7 @@
 import fs from 'fs';
 import { MeshoptEncoder as E, MeshoptSimplifier as S } from 'meshoptimizer';
 await E.ready; await S.ready; S.useExperimentalFeatures = true;
-const W = 'work/geo/', O = 'public/assets/'; const what = process.argv.slice(2); const OY = JSON.parse(fs.readFileSync('oyun.json')), all = what.length ? what : [...(OY.karakterler?.length ? ['karakter'] : []), 'shared', ...JSON.parse(fs.readFileSync('oyun.json')).haritalar];
+const W = 'work/geo/', O = 'public/assets/'; const what = process.argv.slice(2); const OY = JSON.parse(fs.readFileSync('oyun.json')), all = what.length ? what : [...(OY.karakterler?.length || OY.elsetleri?.length ? ['karakter'] : []), 'shared', ...JSON.parse(fs.readFileSync('oyun.json')).haritalar];
 const T = { '<f4': Float32Array, '<i4': Int32Array };
 const reader = (bin, geo) => (k) => { const [o, t, s] = geo[k]; const n = s.reduce((a, b) => a * b, 1); return new T[t](bin.buffer.slice(bin.byteOffset + o, bin.byteOffset + o + n * 4)); };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -59,7 +59,7 @@ if (all.includes('karakter')) { // iskeletli ağ: konum i16x3, boş2, normal i8x
     for (let i = 0; i < N; i++) { const o = i * st; for (let a = 0; a < 3; a++) D.setInt16(o + a * 2, Math.round(P[i * 3 + a] / ext * 32767), true); const q = [n[i * 3], n[i * 3 + 2], -n[i * 3 + 1]], l = Math.hypot(...q) || 1; for (let a = 0; a < 3; a++) D.setInt8(o + 8 + a, Math.round(q[a] / l * 127)); for (let a = 0; a < 2; a++) D.setUint16(o + 12 + a * 2, Math.round(clamp(uv[i * 2 + a], 0, 1) * 65535), true); const W4 = [0, 1, 2, 3].map((a) => Math.round(w[i * 4 + a] * 255)); W4[0] += 255 - W4.reduce((a, b) => a + b, 0); for (let a = 0; a < 4; a++) { D.setUint8(o + 16 + a, J[i * 4 + a]); D.setUint8(o + 20 + a, W4[a]); } }
     let [v, ix] = weld(new Uint8Array(D.buffer), st, idx); const vn = v.length / st, dv = new DataView(v.buffer), pos = new Float32Array(vn * 3), at = new Float32Array(vn * 5); for (let i = 0; i < vn; i++) { for (let a = 0; a < 3; a++) { pos[i * 3 + a] = dv.getInt16(i * st + a * 2, true) / 32767 * ext; at[i * 5 + a] = dv.getInt8(i * st + 8 + a) / 127; } for (let a = 0; a < 2; a++) at[i * 5 + 3 + a] = dv.getUint16(i * st + 12 + a * 2, true) / 65535; }
     const lods = [ix]; for (const [f, e] of [[.45, .015], [.16, .05]]) { let [s] = S.simplifyWithAttributes(ix, pos, 3, at, 5, [.2, .2, .2, .8, .8], null, Math.floor(ix.length * f / 3) * 3, e, []); if (s.length > ix.length * f * 1.6) [s] = S.simplifySloppy(ix, pos, 3, null, Math.floor(ix.length * f / 3) * 3, e * 1.5); lods.push(s); }
-    const kol = []; for (let t = 0; t < ix.length; t += 3) if ([0, 1, 2].every((c) => KOL.has(dv.getUint8(ix[t + c] * st + 16)))) kol.push(ix[t], ix[t + 1], ix[t + 2]); lods.push(new Uint32Array(kol)); const [nv, nl] = optimize(v, st, lods); out.push({ name, v: nv, lods: nl, info: { ext, lo, hi, ...bi } }); console.log(' ', name.padEnd(10), nl.map((l) => l.length / 3).join(' / '));
+    const kol = []; for (let t = 0; t < ix.length; t += 3) if (bi.el || [0, 1, 2].every((c) => KOL.has(dv.getUint8(ix[t + c] * st + 16)))) kol.push(ix[t], ix[t + 1], ix[t + 2]); lods.push(new Uint32Array(kol)); const [nv, nl] = optimize(v, st, lods); out.push({ name, v: nv, lods: nl, info: { ext, lo, hi, ...bi } }); console.log(' ', name.padEnd(10), nl.map((l) => l.length / 3).join(' / '));
   }
   finish(out, 24, 'karakter');
 }

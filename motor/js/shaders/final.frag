@@ -22,6 +22,18 @@ vec3 tonDenge(vec3 renk) {
   kazanc *= (min(tepe,.8)+fazla/(1.+.25*fazla))/max(tepe,1e-7);
   return renk*mix(1.,kazanc,uL.y);
 }
+#ifdef GUNES
+uniform sampler2D tHz; uniform vec4 uGn, uGr, uMr; flat in float vGun; // uGn: güneşin ekrandaki yeri, en/boy, güç | uGr: güneş rengi, dairenin yarıçapı | uMr: ışıma, ışın, mercek izi
+float altigen(vec2 p){ p = abs(p); return max(p.x*.866+p.y*.5,p.y); }
+vec3 gunes(vec2 uv){ if(uGn.w<=0.) return vec3(0.); vec2 h = 1.5*uPx; float hz = (texture(tHz,uv+vec2(h.x,0.)).r+texture(tHz,uv-vec2(h.x,0.)).r+texture(tHz,uv+vec2(0.,h.y)).r+texture(tHz,uv-vec2(0.,h.y)).r)*.25;
+  vec3 c = uGr.rgb*hz*uMr.x; if(vGun<.004) return c; vec2 as = vec2(uGn.z,1.), d = (uv-uGn.xy)*as; float r = length(d), a = atan(d.y,d.x), g = vGun*uGn.w;
+  c += uGr.rgb*g*uMr.x*(2.6/(1.+r*r*2600.)+.07*exp(-r*6.));   // gözde ve mercekte dağılan ışık
+  float is = pow(abs(cos(a*3.+.35)),90.)+.45*pow(abs(cos(a*4.+1.3)),140.)+.25*pow(.5+.5*sin(a*23.+sin(a*7.)*2.),6.); c += uGr.rgb*g*uMr.y*is*(.55*exp(-r*11.)+.05*exp(-r*3.5));
+  if(uMr.z>0.){ vec2 e = (vec2(.5)-uGn.xy)*as, p = (uv-.5)*as; vec3 m = vec3(0.);   // mercek içi yansımalar: ekran ortasına göre karşıya dizilir
+    m += vec3(.20,.55,.34)*smoothstep(.052,.044,altigen(p-e*.42))*(.5+9.*altigen(p-e*.42)); m += vec3(.55,.34,.16)*smoothstep(.026,.021,altigen(p-e*.68)); m += vec3(.22,.34,.62)*smoothstep(.10,.085,altigen(p-e*1.18))*(.25+5.*altigen(p-e*1.18)); m += vec3(.50,.26,.40)*smoothstep(.034,.0,length(p-e*-.35))*1.2; m += vec3(.30,.45,.50)*smoothstep(.17,.150,altigen(p-e*1.75))*.45;
+    float q = length(p-e*1.); vec3 hl = exp(-pow((vec3(q)-vec3(.345,.330,.315))/.011,vec3(2.))); m += hl*.16*smoothstep(-.2,.9,dot(normalize(p-e+1e-4),normalize(e+1e-4)));
+    c += m*uGr.rgb*g*uMr.z*.040*smoothstep(.02,.16,length(e)); } return c; }
+#endif
 #ifdef HIZ
 uniform vec4 uHiz; // kaçış noktası, hız bulanıklığı
 #endif
@@ -55,6 +67,9 @@ void main(){ vec2 uv = vUV;
 #endif
 #ifdef AGX
   { float a = 0., w = 0.; for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec4 s = texture(tAO,uv+(vec2(i,j)*2.-1.)*uPx*2.); a += s.r; w += 1.; } a /= w; col *= mix(vec3(1.),vec3(a),.85); }
+#endif
+#ifdef GUNES
+  col += gunes(uv);
 #endif
   col += texture(tB,uv).rgb*.085; col *= uG.x*(uPoz>.5 ? texelFetch(tE,ivec2(0),0).r : 1.); col *= mix(vec3(1.),vec3(1.06,1.,.90),uL.x);
   vec2 q = uv-.5; col *= 1.-dot(q,q)*uG.z;

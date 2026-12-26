@@ -34,10 +34,13 @@ export class SideCamera {
 }
 // Birinci şahıs: bakış açıları, yürüyüş sallantısı, geri tepme
 export class FirstPerson {
-  constructor({ eye = 1.35, fov = 1.05, sens = .0042 } = {}) { this.eye = eye; this.fovY = fov; this.sens = sens; this.yaw = 0; this.pitch = 0; this.kick = 0; this.bob = 0; this.p = [0, 0, 0]; }
-  look(dx, dy) { this.yaw -= dx * this.sens; this.pitch = clamp(this.pitch - dy * this.sens, -1.4, 1.4); }
-  dir() { const p = this.pitch + this.kick, c = Math.cos(p); return [-Math.sin(this.yaw) * c, Math.sin(p), -Math.cos(this.yaw) * c]; }
-  update(dt, p, speed, on) { this.kick *= Math.exp(-dt * 11); this.bob += dt * speed * 1.7; const a = on ? Math.min(speed / 6, 1) * .045 : 0; this.sm = M.lerp(this.sm ?? p[1], p[1], 1 - Math.exp(-dt * 22)); this.p = [p[0] + Math.cos(this.yaw) * Math.sin(this.bob) * a, this.sm + this.eye + Math.abs(Math.cos(this.bob)) * a, p[2] - Math.sin(this.yaw) * Math.sin(this.bob) * a]; }
+  constructor({ eye = 1.35, fov = 1.05, sens = .0042 } = {}) { this.eye = eye; this.fovY = fov; this.sens = sens; this.yaw = 0; this.pitch = 0; this.kick = 0; this.bob = 0; this.p = [0, 0, 0]; this.tp = [0, 0]; this.tg = [0, 0]; this.tb = 0; }
+  // atışın bakışı itmesi (radyan: yukarı, sola): beşte ikisi anında, kalanı yumuşak; tetik durunca kendi geri iner
+  tepme(y, x = 0) { this.tp[0] = Math.min(.3, this.tp[0] + y); this.tp[1] += x; this.tg[0] += y * .4; this.tg[1] += x * .4; this.tb = .08; }
+  get by() { return this.yaw + this.tg[1]; } get bp() { return clamp(this.pitch + this.kick + this.tg[0], -1.45, 1.45); }
+  look(dx, dy) { if (dy > 0 && this.tp[0] > 0) { const k = Math.min(this.tp[0], dy * this.sens); this.tp[0] -= k; this.tg[0] = Math.max(0, this.tg[0] - k); dy -= k / this.sens; } /* oyuncu nişanı elle indiriyorsa önce tepme harcanır */ this.yaw -= dx * this.sens; this.pitch = clamp(this.pitch - dy * this.sens, -1.4, 1.4); }
+  dir() { const p = this.bp, y = this.by, c = Math.cos(p); return [-Math.sin(y) * c, Math.sin(p), -Math.cos(y) * c]; }
+  update(dt, p, speed, on) { const a0 = 1 - Math.exp(-dt * 34), g0 = (this.tb -= dt) > 0 ? 1 : Math.exp(-dt * 7.2); for (const i of [0, 1]) { this.tp[i] *= g0; this.tg[i] = M.lerp(this.tg[i], this.tp[i], a0); } this.kick *= Math.exp(-dt * 11); this.bob += dt * speed * 1.7; const a = on ? Math.min(speed / 6, 1) * .045 : 0; this.sm = M.lerp(this.sm ?? p[1], p[1], 1 - Math.exp(-dt * 22)); this.p = [p[0] + Math.cos(this.yaw) * Math.sin(this.bob) * a, this.sm + this.eye + Math.abs(Math.cos(this.bob)) * a, p[2] - Math.sin(this.yaw) * Math.sin(this.bob) * a]; }
   // elde tutulan nesnenin matrisi: kamera uzayında [sağ, yukarı, ileri]
   hold([x, y, z], s = 1) { const d = this.dir(), q = M.qmul(M.qaxis([0, 1, 0], this.yaw), M.qaxis([1, 0, 0], this.pitch + this.kick * 2.2)), r = M.qrot(q, [1, 0, 0]), u = M.qrot(q, [0, 1, 0]); return M.trs(M.add(M.add(M.mad(this.p, d, z - this.kick * 1.2), M.mul(r, x + Math.sin(this.bob) * .008)), M.mul(u, y + Math.abs(Math.cos(this.bob)) * .008)), q, s); }
   scene() { const d = this.dir(); return { eye: this.p, target: M.add(this.p, d), fov: innerWidth > innerHeight ? this.fovY : Math.min(1.45, this.fovY * 1.25), focus: 6, dofK: 0, far: [999, 0] }; }

@@ -1,0 +1,25 @@
+{
+ "_": "Hazır araç paketi. Hepsi CC BY 4.0: künyede yazar adı şart. uid: Sketchfab/Objaverse kimliği. on: ön yüzü +Y'ye getiren dönüş (derece). boya: beyaz pişip oyunda boyanan malzeme; yoksa kendi rengi kalır (renkli). paket: tek dosyadan alınan nesne adının başı. boy: metre.",
+ "lisans": "CC BY 4.0",
+ "kaynak": {
+  "kiri10": ["7fd6e15785fa4aa9bfd6e31eb7c97ba6", "DanielZhabotinsky", "000-107"], "ace11": ["055ff8a21b8d4d279debca089e2fafcd", "DanielZhabotinsky", "000-125"], "urban10": ["2866efdfa943484391ef8313768e074d", "DanielZhabotinsky", "000-005"], "sigil07": ["22abe5284d4c4b55920b8462eb24a8c1", "DanielZhabotinsky", "000-128"], "milano95": ["122a22d210234596ad23623588d0d166", "DanielZhabotinsky", "000-065"], "shvan": ["09d718c9cf72401b8534d265a06a803f", "DanielZhabotinsky", "000-087"], "lct07": ["3be03b6a43aa41898c9ca806b8787052", "DanielZhabotinsky", "000-149"], "lct95": ["663a0953c038434a918cb85725c88ffa", "DanielZhabotinsky", "000-119"], "ambulans": ["2856dd3c61f940909dced9a5c0379484", "DanielZhabotinsky", "000-046"],
+  "otobus": ["14fe03d792914d51b6c6250b393c44fd", "own.guest", "000-154"], "paket_sivil": ["20f9af9b8a404d5cb022ac6fe87f21f5", "comrade1280", "000-102"], "paket_hizmet": ["8ff2a13f30914932a70c7950cfa58465", "comrade1280", "000-136"]
+ },
+ "arac": {
+  "f_sedan": {"dosya": "kiri10", "on": -90, "boy": 4.55, "boya": "solar_body", "kutle": 1320, "pay": 20},
+  "f_hatch": {"dosya": "ace11", "on": -90, "boy": 3.95, "doku": 1, "kutle": 1120, "pay": 17},
+  "f_suv": {"dosya": "urban10", "on": -90, "boy": 4.32, "boya": "dust_body", "kutle": 1450, "pay": 12},
+  "f_station": {"dosya": "sigil07", "on": 180, "boy": 4.68, "boya": "^body", "kutle": 1520, "pay": 11},
+  "f_uckapi": {"dosya": "milano95", "on": -90, "boy": 3.92, "boya": "^body", "kutle": 1080, "pay": 9},
+  "f_minivan": {"dosya": "paket_sivil", "paket": "minivan body", "px": 1024, "on": 180, "boy": 4.65, "doku": 1, "kutle": 1750, "pay": 7},
+  "f_pikap": {"dosya": "paket_sivil", "paket": "Pickup Body", "px": 1024, "on": 180, "boy": 5.2, "doku": 1, "kutle": 2000, "pay": 4},
+  "f_panelvan": {"dosya": "shvan", "on": -90, "boy": 4.95, "boya": "^body$", "kutle": 2100, "pay": 6, "is": 0.6},
+  "f_kamyon": {"dosya": "lct07", "on": -90, "boy": 6.3, "boya": "^body$", "kutle": 4200, "pay": 4, "is": 0.75},
+  "f_kasali": {"dosya": "lct95", "on": 90, "boy": 6.0, "boya": "bodycolor", "kutle": 3900, "pay": 2, "is": 0.75},
+  "f_ambulans": {"dosya": "ambulans", "on": -90, "boy": 5.4, "kutle": 3200, "pay": 0.6, "parkta": 0},
+  "f_otobus": {"dosya": "otobus", "on": 90, "boy": 11.4, "kutle": 10500, "pay": 6},
+  "f_taksi": {"dosya": "paket_hizmet", "paket": "taxi", "on": 180, "boy": 5.0, "kutle": 1750, "pay": 8},
+  "f_polis": {"dosya": "paket_hizmet", "paket": "police_sedan", "on": 180, "boy": 5.0, "kutle": 1850, "pay": 1.2},
+  "f_cop": {"dosya": "paket_hizmet", "paket": "garbage_truck", "on": 180, "boy": 7.6, "kutle": 9000, "pay": 1.6}
+ }
+}

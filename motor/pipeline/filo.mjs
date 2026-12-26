@@ -1,0 +1,5 @@
+// pişen araçların ölçülerinden js/filo.js üretir: node pipeline/filo.mjs <oyun/work/assets>
+import fs from 'node:fs'; const D = process.argv[2], L = JSON.parse(fs.readFileSync(new URL('./araclar.json', import.meta.url))), S = [];
+for (const [ad, q] of Object.entries(L.arac)) { const o = JSON.parse(fs.readFileSync(`${D}/${ad}.json`)).olcu, k = q.kutle, e = { ...o, pay: q.pay, a: +(1.75 - Math.min(k, 9000) / 11000).toFixed(2), T: +(1.15 + Math.min(k, 9000) / 20000).toFixed(2), ...(q.boya || q.doku ? {} : { renkli: 1 }), ...(q.is ? { is: q.is } : {}), ...(q.parkta === 0 ? { parkta: 0 } : {}) }; S.push(`  ${ad}: ${JSON.stringify(e).replace(/"(\w+)":/g, '$1: ').replace(/"/g, "'").replace(/,/g, ', ')},`); }
+const Y = {}; for (const q of Object.values(L.arac)) { const [u, y] = L.kaynak[q.dosya]; (Y[y] ??= new Set()).add(u); }
+fs.writeFileSync(new URL('../js/filo.js', import.meta.url), `// pipeline/filo.mjs üretir; elle değiştirme. Araç modelleri CC BY 4.0: künyede FILO_KUNYE bulunmalı.\nexport const FILO = {\n${S.join('\n')}\n};\nexport const FILO_KUNYE = 'Araçlar: ${Object.keys(Y).join(', ')} (Sketchfab), CC BY 4.0, değiştirildi.';\n`);

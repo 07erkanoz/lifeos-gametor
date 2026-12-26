@@ -16,6 +16,10 @@ uniform sampler2DArray tGA;
 uniform float uYer; uniform sampler2DArray tGA; // yapının durduğu zemin kotu
 #endif
 uniform float uGlow; uniform vec4 uTint;
+#ifdef SKIN
+uniform vec4 uKumas; uniform vec3 uKumU, uKumA; uniform vec2 uGiy;   // kıyafet: üstün yeni rengi, altın parlaklığı (0: dokudaki hâli); dokudaki üst ve alt kumaşın baskın rengi (kök). Ten, yüz, saç ve ayrıntı değişmez
+float kumFark(vec3 a, vec3 b){ float x = dot(a,vec3(.3,.6,.1)), y = dot(b,vec3(.3,.6,.1)); return length((a-x)-(b-y))*2.4+abs(x-y)*.7; }
+#endif
 #if defined(DYN)&&defined(GOK)&&!defined(SKIN)
 #define CILA
 in vec4 vHas;
@@ -80,12 +84,16 @@ void main(){
   { float g = max(vP.y-vLi.y+.4,0.); vec4 lt = lmDecode(textureLod(tLMT, mapUV(vP.xz-uSun.xz/uSun.y*g),1.)); vis = lt.a; amb = max(lmDecode(textureLod(tLMT, mapUV(vLi.xz),3.5)).rgb,vec3(.25))*(.98+.24*n.y); }
 #endif
   float wet = uSunCol.w*clamp(n.y*.7+.3,0.,1.); alb *= mix(1.,.68,wet*(1.-metal)); rough = mix(rough,min(rough,.22),wet*.8);
+#ifdef GOK
+  vis *= golgeN(vP,n);
+#else
   vis *= dynShadow(vP+n*.035);
+#endif
 #ifndef DYN
   ao *= blobAO(vP,n);
 #endif
 #ifdef SKIN
-  float ten = smoothstep(.34,.44,alb.g/max(alb.r,.01))*smoothstep(.80,.68,alb.g/max(alb.r,.01))*smoothstep(.14,.24,alb.b/max(alb.r,.01))*smoothstep(.72,.58,alb.b/max(alb.r,.01))*smoothstep(.09,.20,alb.r); { float gz = fract(sin(dot(floor(vUV*2048.),vec2(12.9898,78.233)))*43758.5453); alb = mix(alb,alb*vec3(.90,.84,.82)*(.94+.12*gz),ten); rough = mix(max(rough,.7),.46+.1*gz,ten); alb *= mix(.88+.24*gz,1.,max(ten,smoothstep(6.,14.,vD))); }
+  float ten = smoothstep(.34,.44,alb.g/max(alb.r,.01))*smoothstep(.80,.68,alb.g/max(alb.r,.01))*smoothstep(.14,.24,alb.b/max(alb.r,.01))*smoothstep(.72,.58,alb.b/max(alb.r,.01))*smoothstep(.09,.20,alb.r)*step(-.5,uTint.a); if(uKumas.w>0.){ vec3 kc = sqrt(max(alb/max(uTint.rgb,.01),0.)); float dU = kumFark(kc,uKumU), dA = uKumA.x<0. ? 9. : kumFark(kc,uKumA), k = (1.-smoothstep(0.,.35,ten))*smoothstep(uGiy.y,uGiy.y-.03,vH), us = smoothstep(-.03,.03,dA-dU)*step(uGiy.x,vH); float lu = dot(alb,vec3(.25,.65,.10))/max(dot(uKumU*uKumU,vec3(.25,.65,.10)),.02); alb = mix(alb,uKumas.rgb*clamp(lu,.12,1.9)*uTint.rgb*1.2,k*us*smoothstep(.62,.36,dU)); alb *= mix(1.,uKumas.w,k*(1.-us)*smoothstep(.62,.36,dA)); } { float gz = fract(sin(dot(floor(vUV*2048.),vec2(12.9898,78.233)))*43758.5453); alb = mix(alb,alb*vec3(.90,.84,.82)*(.94+.12*gz),ten); rough = mix(max(rough,.7),.46+.1*gz,ten); alb *= mix(.88+.24*gz,1.,max(ten,smoothstep(6.,14.,vD))); }
 #endif
 #ifdef SAHNE
   if(uAyna>.5&&vP.y<uSu.x) discard;

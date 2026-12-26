@@ -35,7 +35,7 @@ def kur(ad, q):
     if eksik: raise SystemExit(f'{ad}: tanınmayan kemikler {eksik}. Modeldekiler: ' + ', '.join(b.name for b in arm.data.bones))
     for pb in arm.pose.bones: pb.matrix_basis.identity()
     bpy.context.view_layer.update(); W = arm.matrix_world; yer = {k: W @ arm.data.bones[v].head_local for k, v in E.items()}; uc = lambda k: W @ arm.data.bones[E[k]].tail_local
-    y = (yer['ball_l'] if 'ball_l' in yer else uc('foot_l')) - yer['foot_l']; Z = Matrix.Rotation(math.atan2(y.x, y.y), 4, 'Z')
+    y = sum((((yer[f'ball_{s}'] if f'ball_{s}' in yer else uc(f'foot_{s}')) - yer[f'foot_{s}']).normalized() for s in 'lr' if f'foot_{s}' in yer), Vector((0, 0, 0))); Z = Matrix.Rotation(math.atan2(y.x, y.y), 4, 'Z')
     dg = bpy.context.evaluated_depsgraph_get(); hi = []; ters = {v: k for k, v in E.items()}; atalar = {}
     for b in arm.data.bones:   # tanınmayan kemiğin ağırlığı en yakın tanınan atasına gider
         p = b
@@ -312,8 +312,12 @@ import json; from kemik import PARMAK as PARMAK_, hizala, yonler
 if __name__ == '__main__':
     A = sys.argv[sys.argv.index('--') + 1:]; import hazir_karakter as H_; T_ = dict(H_.KARAKTERLER)
     if os.path.exists(os.path.join(yol.PROJE, 'blender', 'karakterler.py')): import karakterler; T_.update(karakterler.KARAKTERLER)
+    import rocketbox
+    for a in A[0].split(','):
+        if a not in T_ and a in rocketbox.LISTE: T_[a] = dict(rocketbox=a)   # Microsoft Rocketbox karakterleri adıyla çağrılır
     eksik = [a for a in A[0].split(',') if a not in T_]
     if eksik: raise SystemExit(f'Karakter tarifi yok: {eksik}. Olanlar: ' + ', '.join(T_))
     for ad in A[0].split(','):
+        if T_[ad].get('rocketbox'): rocketbox.karakter(ad, T_[ad], WORK, yol.MOTOR); continue
         if '--onizle' in A: reset(16, 0); M.all.clear(); malzeme._m.clear(); o, _ = kur(ad, T_[ad]); d = os.path.join(WORK, 'karakter'); os.makedirs(d, exist_ok=True); foto(o, f'{d}/{ad}_onizle.png'); [(bpy.data.objects.remove(bpy.data.objects['g']), bpy.data.objects.remove(bpy.data.objects['c']), foto(o, f'{d}/{ad}_onizle_{y}.png', yon=v)) for y, v in (('yan', (1.6, .1, .2)), ('arka', (-.8, -1.4, .3)))]; print('ONIZLE', ad, flush=True)
         else: pisir(ad, T_[ad])

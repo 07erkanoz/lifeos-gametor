@@ -40,13 +40,16 @@ for name in names:
     bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004 if px >= 2048 else .01, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
     ex = .05 if px >= 2048 else .035
     if ek: ex = ek[0]
-    mg = px // 64
+    mg = px // 64; az = ek[2] if len(ek) > 2 else 1.; nr = lambda n: max(1, round(n * az))   # az: gürültüsüz (doku kopyalayan) malzemede örnek payı
+    if getattr(kh, 'cikartma', None): kh.cikartma.visible_shadow = kh.cikartma.visible_diffuse = False
     hi.hide_render = False; low.hide_render = False; low.visible_camera = True
     for a in ('visible_diffuse', 'visible_glossy', 'visible_shadow', 'visible_transmission'): setattr(low, a, False)
-    all_modes('beauty'); nrm = bake(low, [hi], px, 'NORMAL', 8, mg, ex, clear=(.5, .5, 1, 1))
-    all_modes('color'); alb = bake(low, [hi], px, 'EMIT', 12, mg, ex)
+    all_modes('beauty'); nrm = bake(low, [hi], px, 'NORMAL', nr(8), mg, ex, clear=(.5, .5, 1, 1))
+    all_modes('color'); alb = bake(low, [hi], px, 'EMIT', nr(12), mg, ex)
+    if getattr(kh, 'cikartma', None):   # saydam çıkartma düzlemleri (yazı, şerit): rengi ve saydamlığı ayrı pişer, gövde renginin üstüne biner
+        ck = kh.cikartma; c1 = bake(low, [ck], px, 'EMIT', nr(8), 0, ex, clear=(0, 0, 0, 0)); all_modes('alpha'); c2 = bake(low, [ck], px, 'EMIT', nr(8), 0, ex, clear=(0, 0, 0, 0))[..., :1]; alb[..., :3] = alb[..., :3] * (1 - c2) + c1[..., :3] * c2; ck.hide_render = True
     all_modes('emit'); emi = bake(low, [hi], px, 'EMIT', 1, mg, ex)
-    all_modes('orm'); orm = bake(low, [hi], px, 'EMIT', 32, mg, ex)
+    all_modes('orm'); orm = bake(low, [hi], px, 'EMIT', nr(32), mg, ex)
     # iki kat pişir, küçült: derz ve cam kenarı tırtıklı kalmaz
     kucult = lambda a: a.reshape(px // 2, 2, px // 2, 2, 4).mean((1, 3)); alb, emi, nrm, orm = map(kucult, (alb, emi, nrm, orm)); px //= 2
     e = np.clip(emi[..., :3].max(-1) / 4., 0, 1); alb[..., 3] = e

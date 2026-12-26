@@ -7,3 +7,6 @@ float kesim(vec2 px, vec3 p, float uz){ float l = .5*log2(max(max(dot(dFdx(px),d
 // ağaç yaprağı: gürültü dokuya bağlıdır, rüzgârda yaprakla birlikte gider (dünyaya bağlı olsa her karede parıldar)
 float yaprakGur(vec2 px, float k){ float l = max(0.,.5*log2(max(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px))),1e-6))); vec2 q = floor(px/exp2(ceil(l)+1.)); return fract(sin(dot(vec3(q,k),vec3(12.9898,78.233,37.719)))*43758.5453); }
 float kesimY(vec2 px, float h){ float l = .5*log2(max(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px))),1e-6)); return mix(.4,.16+.42*h,clamp(l,0.,1.)); }
+// türevleri dışarıdan alan biçimleri (dallanma içinde kullanılır)
+float yaprakGurG(vec2 px, vec2 a, vec2 b, float k){ float l = max(0.,.5*log2(max(max(dot(a,a),dot(b,b)),1e-6))); vec2 q = floor(px/exp2(ceil(l)+1.)); return fract(sin(dot(vec3(q,k),vec3(12.9898,78.233,37.719)))*43758.5453); }
+float kesimYG(vec2 a, vec2 b, float h){ float l = .5*log2(max(max(dot(a,a),dot(b,b)),1e-6)); return mix(.4,.16+.42*h,clamp(l,0.,1.)); }

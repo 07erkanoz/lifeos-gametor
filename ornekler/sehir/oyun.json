@@ -31,21 +31,36 @@
     "bolt_action_rifle_7_62": "2k"
   },
   "zeminBoy": 2048,
+  "cepheler": true,
+  "cop": true,
+  "araclar": true,
   "karakterler": [
-    "sivil1",
-    "sivil2",
-    "sivil3",
-    "sivil4",
-    "sivil5",
-    "sivil6",
-    "sivil7",
-    "sivil8",
-    "sivil9",
-    "oyuncu"
+    "Male_Adult_01",
+    "Male_Adult_02",
+    "Male_Adult_03",
+    "Male_Adult_05",
+    "Male_Adult_08",
+    "Male_Adult_10",
+    "Male_Adult_14",
+    "Female_Adult_01",
+    "Female_Adult_02",
+    "Female_Adult_05",
+    "Female_Adult_07",
+    "Female_Adult_11",
+    "Female_Adult_14",
+    "Business_Male_03",
+    "Business_Female_02",
+    "Construction_Male_02",
+    "Medical_Female_01",
+    "Police_Male_02"
   ],
   "agaclar": [
     "tree_small_02",
     "jacaranda_tree",
     "island_tree_01"
+  ],
+  "elsetleri": [
+    "tabanca",
+    "durbunlu"
   ]
 }

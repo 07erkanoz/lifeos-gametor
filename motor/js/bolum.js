@@ -31,10 +31,10 @@ export class Ag {
 }
 const duz = (p, n) => (Math.abs(n[1]) > .7 ? [p[0] / 4, p[2] / 4] : Math.abs(n[0]) > .7 ? [p[2] / 4, p[1] / 4] : [p[0] / 4, p[1] / 4]);
 // taş örgü: ızgaradaki dolu hücrelerin ön yüzü sıra sıra yontulmuş taş olur, üstüne basılan kenara döşeme taşı konur
-export function tasOrgu(A, b, R, { on = .85, arka = -2.4, k = Y.blok, sira = .5, en = [.62, 1.35], oyna = .022, girinti = .11, doseme = Y.doseme } = {}) {
+export function tasOrgu(A, b, R, { on = .85, arka = -2.4, k = Y.blok, sira = .5, en = [.62, 1.35], oyna = .022, girinti = .11, doseme = Y.doseme, dik = false } = {}) {
   const dolu = (c, r) => b.kaya(c, r), H = b.h, W = b.w;
   for (let s = 0; s < H / sira; s++) { const y0 = s * sira, r = H - 1 - Math.floor(y0 + .01); for (let c = 0; c < W; ) { if (!dolu(c, r)) { c++; continue; } let e = c; while (e < W && dolu(e, r)) e++; // içte kalan taş görünmez: yalnız yüzeye üç hücreden yakınsa örülür
-        let x = c; const bas = R() * .5; while (x < e - .01) { let w = en[0] + R() * (en[1] - en[0]) + (x === c ? bas : 0); if (e - x - w < .45) w = e - x; const kn = R() * girinti - (R() < .06 ? .12 : 0), sol = x <= c + .01, sag = x + w >= e - .01, ust = b.kaya(Math.floor(x + w / 2), r - 1) || y0 + sira < H - r - .01; A.kay = (R() * 8) | 0; if (y0 + sira > b.su - .6 && b.yakin(x + w / 2, y0 + .25, 3)) A.kutu([x + .012, y0 + .010, on - .55], [x + w - .012, y0 + sira - (ust ? .010 : .15), on - .06 + kn], { k, ton: .78 + R() * .42, ao: 1 }, { pah: .035 + oyna * .4, atla: 'z-', oyna, R }); x += w; void sol; void sag; } c = e; } }
+        let x = c; const bas = R() * .5; while (x < e - .01) { let w = en[0] + R() * (en[1] - en[0]) + (x === c ? bas : 0); if (e - x - w < .45) w = e - x; const kn = R() * girinti - (R() < .06 ? .12 : 0), sol = x <= c + .01, sag = x + w >= e - .01, ust = b.kaya(Math.floor(x + w / 2), r - 1) || y0 + sira < H - r - .01; A.kay = (R() * 8) | 0; if (y0 + sira > b.su - .6 && b.yakin(x + w / 2, y0 + .25, 3)) A.kutu([x + .012, y0 + .010, on - .55], [x + w - .012, y0 + sira - (ust ? .010 : .15), on - .06 + kn], { k, ton: .78 + R() * .42, ao: 1 }, { pah: .035 + oyna * .4, atla: 'z-', oyna, R, dik }); x += w; void sol; void sag; } c = e; } }
   // çekirdek: ön taşların ardındaki dolgu ve yan yüzler
   for (let r = 0; r < H; r++) for (let c = 0; c < W; ) { if (!dolu(c, r)) { c++; continue; } let e = c; while (e < W && dolu(e, r)) e++; const y0 = H - r - 1, y1 = H - r, ust = !b.satirDolu(c, e, r - 1), alt = !b.satirDolu(c, e, r + 1); for (let q = c; q < e; q += 8) { const s = Math.min(e, q + 8); A.kay = 0; A.parca(q); const z0 = arka, z1 = on - .2, g = { k: Y.kirik, ton: .8 }, i = .05; if (q === c) A.dort([[c + i, y0, z0], [c + i, y0, z1], [c + i, y1, z1], [c + i, y1, z0]], [-1, 0, 0], g); if (s === e) A.dort([[e - i, y0, z0], [e - i, y0, z1], [e - i, y1, z1], [e - i, y1, z0]], [1, 0, 0], g); A.dort([[q, y0, z1], [s, y0, z1], [s, y1, z1], [q, y1, z1]], [0, 0, 1], { ...g, ao: .3 }); if (alt) A.dort([[q, y0, z0], [s, y0, z0], [s, y0, z1], [q, y0, z1]], [0, -1, 0], g); if (ust) A.dort([[q, y1 - .1, z0], [s, y1 - .1, z0], [s, y1 - .1, z1], [q, y1 - .1, z1]], [0, 1, 0], g); } c = e; }
   // döşeme: üstü açık kenarlar
@@ -133,13 +133,53 @@ function zincirBul(b) {
 export function zincirler(A, b) {
   for (const z of b.zincirler) {
     const Z = new Ag();
-    zincir(Z, z.x, 0, z.alt, z.ust, b.o.zincir);
+    const tur = typeof b.o.tirman === 'function' ? b.o.tirman(z) : b.o.tirman; // 'zincir' | 'halat' | 'sarmasik' ya da işlev({ x, c })
+    if (tur === 'halat') halat(Z, b, z.x, 0, z.alt, z.ust, b.o.halat); else if (tur === 'sarmasik') sarmasik(Z, b, z.x, 0, z.alt, z.ust); else zincir(Z, z.x, 0, z.alt, z.ust, b.o.zincir);
     for (const p of Z.bitir()) {
       p.lo[0] -= 4;
       p.hi[0] += 4;
       A.ek.push({ ...p, zincir: z });
     }
   }
+}
+// noktalar boyunca yuvarlak kesit (halat, sarmaşık sapı); r sayı ya da işlev(i)
+export function tup(A, P, r, g, { S = 7, tur = .375 } = {}) {
+  const I = []; let v = 0, z = null; const R0 = typeof r === 'function' ? r : () => r;
+  P.forEach((p, i) => {
+    const d = M.norm(M.sub(P[Math.min(i + 1, P.length - 1)], P[Math.max(i - 1, 0)])), a = M.norm(M.cross(d, z || (Math.abs(d[2]) > .9 ? [1, 0, 0] : [0, 0, 1]))), b = M.cross(a, d), q = R0(i); z = b;
+    if (i) v += M.len(M.sub(p, P[i - 1])) / (6.28 * R0(0)) * tur; I[i] = [];
+    for (let s = 0; s <= S; s++) { const t = s / S * Math.PI * 2, n = M.add(M.mul(a, Math.cos(t)), M.mul(b, Math.sin(t))), k = M.mad(p, n, q); I[i][s] = [A.kose(k, n, s / S * tur, v, g), k, n]; }
+  });
+  for (let i = 0; i + 1 < P.length; i++) for (let s = 0; s < S; s++) { const [a, b, c, d] = [I[i][s], I[i][s + 1], I[i + 1][s + 1], I[i + 1][s]], n = M.norm(M.add(a[2], c[2])); A.uc(a[0], b[0], c[0], a[1], b[1], c[1], n); A.uc(a[0], c[0], d[0], a[1], c[1], d[1], n); }
+}
+// tırmanılan halat: bükümlü gövde, metre başına bir boğum, püsküllü uç
+export function halat(A, b, x, z, y0, y1, { r = .055, isi = b.o.zincir?.isi ?? .45 } = {}) {
+  A.parca(x); const n = Math.ceil((y1 - y0) * 8), g = { k: b.yuzey('ip', Y.tahta), ton: .9, isi }, dugum = (i) => (i % 8 === 4 ? 1.75 : i % 8 === 3 || i % 8 === 5 ? 1.35 : 1);
+  tup(A, Array.from({ length: n + 1 }, (_, i) => [x, y1 - (y1 - y0) * i / n, z]), (i) => (i === n ? r * 1.9 : r * dugum(i)), g);
+}
+// beş uçlu sarmaşık yaprağı: iki yüzü de görünür, sapından hafifçe kıvrık
+const YAPRAK = [[0, 0], [-.42, .06], [-.62, .42], [-.27, .46], [0, 1], [.27, .46], [.62, .42], [.42, .06]];
+function yaprak(A, p, s, d, n, boy, g) {
+  for (const f of [1, -1]) { const m = M.mul(n, f), I = YAPRAK.map(([u, v]) => { const q = M.mad(M.mad(M.mad(p, s, u * boy), d, v * boy), n, (.10 - u * u * .5 - v * v * .16) * boy); return [A.kose(q, m, q[0] / 2, q[1] / 2, f > 0 ? g : { ...g, ton: g.ton * .6 }), q]; });
+    for (let i = 1; i + 1 < I.length; i++) A.uc(I[0][0], I[i][0], I[i + 1][0], I[0][1], I[i][1], I[i + 1][1], m); }
+}
+// sarmaşık dalı: P noktaları boyunca kıvrılan sap ve iki yana dizilmiş yapraklar. on: yaprakların baktığı yön
+export function sarmasikDal(A, b, R, P, { boy = .17, sik = 9, sap = .016, isi = 0, on = [0, 0, 1] } = {}) {
+  tup(A, P, (i) => sap * (1.25 - .8 * i / P.length), { k: Y.tahta, ton: .45 }, { S: 5 }); const k = b.yuzey('yaprak', Y.yosun); let kalan = 0, yan = 1;
+  for (let i = 0; i + 1 < P.length; i++) { const d = M.sub(P[i + 1], P[i]), l = M.len(d), yn = M.norm(d); for (kalan += l * sik; kalan > 1; kalan--) {
+    const p = M.mad(P[i], d, R()), o = typeof on === 'function' ? on(p) : on, e = M.norm(M.cross(yn, o)), a = (yan = -yan) * (.5 + R() * .7), s0 = M.norm(M.add(M.mul(yn, Math.cos(a)), M.mul(e, Math.sin(a)))), n = M.norm(M.add(o, [(R() - .5) * .9, .25 + R() * .5, (R() - .5) * .5])), t = M.norm(M.cross(s0, n)), q = M.cross(n, t);
+    yaprak(A, M.mad(p, o, .02 + R() * .05), t, q, n, boy * (.55 + R() * .75) * (1.1 - .45 * i / P.length), { k, ton: .35 + R() * .75, isi }); } }
+}
+// tırmanılan sarmaşık: birbirine dolanan üç dal
+export function sarmasik(A, b, x, z, y0, y1) {
+  A.parca(x); const R = mulberry(Math.round(x * 31 + y1)); for (let j = 0; j < 3; j++) { const f = j * 2.1, n = Math.ceil((y1 - y0) * 5), c = (t) => [Math.cos(f + t * 2.6), Math.sin(f + t * 2.6)]; sarmasikDal(A, b, R, Array.from({ length: n + 1 }, (_, i) => { const y = y1 - (y1 - y0) * i / n, [u, v] = c(y); return [x + u * .07, y, z + v * .07]; }), { sik: 6, sap: .024, isi: b.o.zincir?.isi ?? .45, on: (p) => { const [u, v] = c(p[1]); return M.norm([u, .1, v + .5]); } }); }
+}
+// Bolum({ sarmasik: 0-1 }): taş kenarlarından sarkan, saklanma sütunlarına dolanan sarmaşık
+export function sarmasikKur(A, b, R, yogun) {
+  const on = .93;
+  for (let r = 1; r < b.h; r++) for (let c = 1; c < b.w - 1; c++) { if (!b.kaya(c, r) || b.kaya(c, r - 1) || R() > yogun * .75) continue;
+    for (let j = 1 + (R() * 2.5 | 0); j--; ) { const x0 = c + R(), y0 = b.h - r, L = .7 + R() * R() * 3.4, n = Math.ceil(L * 6), w = R() * 6; if (y0 < b.su) continue; A.parca(x0); const P = [[x0, y0 + .02, on - .30], [x0 + .02, y0 + .05, on - .08]]; for (let i = 0; i <= n; i++) P.push([x0 + Math.sin(w + i * .45) * .10 + Math.sin(w * 2 + i * .16) * .16, Math.max(b.su + .05, y0 - .06 - L * i / n), on + Math.sin(i * .8 + w) * .025]); sarmasikDal(A, b, R, P); } }
+  for (const { x, taban, r } of b.siperler) { if (R() > .35 + yogun) continue; const h = 2 + R() * 4 * yogun, q = r * 1.12, f = R() * 6, n = Math.ceil(h * 7); A.parca(x); sarmasikDal(A, b, R, Array.from({ length: n + 1 }, (_, i) => { const a = f + i * .26; return [x + Math.cos(a) * q, taban + .9 + h * i / n, 1.18 + Math.sin(a) * q]; }), { on: (p) => M.norm([p[0] - x, .1, p[2] - 1.18]) }); }
 }
 // iki nokta arasında sarkan zincir ya da halat: k tane kısa parça
 export function sarkik(A, a, b, sark = .8, { r = .035, n = 14, k = Y.demir, ton = .7 } = {}) { const N = (t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - Math.sin(t * Math.PI) * sark, lerp(a[2], b[2], t)]; for (let i = 0; i < n; i++) { const p = N(i / n), q = N((i + 1) / n), d = M.sub(q, p), l = M.len(d), x = M.norm(d), z = M.norm(M.cross(x, [0, 1, 0])), y = M.cross(z, x), D = (v) => M.mad(M.mad(M.mul(x, v[0]), y, v[1]), z, v[2]), g = i % 2 ? r : r * .7; A.kutu([0, -g, -r], [l + r, g, r], { k, ton }, { pah: r * .5, f: (v) => M.add(p, D(v)), fn: D }); } }
@@ -156,8 +196,8 @@ const ISIK = [1, .47, .13];
 // zemini olan boş yerlere eşya serper: oyunun harflerinden uzak durur
 export function serp(b, R, L, { ara = 15, z = -.8 } = {}) { if (!L?.length) return; const uzak = (x, y) => { for (const k in b.yer) if (k !== 'I' && k !== ' ' && b.yer[k].some((q) => Math.abs(q.x - x) < 1.6 && Math.abs(q.y - y) < 2)) return false; return true; }; for (let x = 6 + R() * 6; x < b.w - 6; x += ara * (.6 + R() * .8)) for (let r = 2; r < b.h; r++) { const c = Math.floor(x); if (b.kaya(c, r) && !b.kaya(c, r - 1) && !b.kaya(c - 1, r - 1) && !b.kaya(c + 1, r - 1) && b.kaya(c - 1, r) && b.kaya(c + 1, r) || b.al(c, r) === '=' && b.al(c + 1, r) === '=' && b.al(c - 1, r) === '=') { const y = b.h - r; if (!uzak(x, y)) break; const n = 1 + (R() * 2.4 | 0); for (let i = 0; i < n; i++) b.susler.push({ id: L[(R() * L.length) | 0], mat: M.trs([x + i * .85 - .4 + R() * .2, y, z - R() * .25], M.qyaw(R() * 6), .9 + R() * .2) }); break; } } }
 // kuyu ağzından inen gün ışığı: karanlık bölümde birkaç ince eğik huzme, aydınlıkta tek geniş koni
-const kuyuIsik = (b, R, renk) => { const kr = b.o.karanlik ?? 0; for (const x of b.kuyular) { if (kr < .4) { b.isiklar.push({ p: [x, b.h + 5, -.7], yon: [(R() - .5) * .10, -1, 0], koni: .17, renk, guc: 20, r: b.h + 6, boy: .5, oncelik: .5 }); continue; } for (let i = 0; i < 3; i++) { const e = .30 + i * .055 + R() * .03; b.isiklar.push({ p: [x - .9 + i * .75 - e * 6, b.h + 5, -.9 - i * .5], yon: [e, -1, 0], koni: .038 + R() * .03, renk, guc: [13, 20, 9][i], r: b.h + 7, boy: .3, oncelik: .5 }); } } };
-const tavan = (A, b, k = Y.blok) => { const K = [-60, ...b.kuyular.flatMap((x) => [x - 1, x + 1]), b.w + 60]; for (let i = 0; i < K.length; i += 2) for (let x = K[i]; x < K[i + 1]; x += 12) A.kutu([x, b.h - .02, -2.4], [Math.min(K[i + 1], x + 12), b.h + 9, .8], { k: Y.kirik, ton: .3 }, { pah: .02 }); for (const x of b.kuyular) A.kutu([x - 1.1, b.h - 2, -2.5], [x + 1.1, b.h + 9, -2.3], { k, ton: .6 }, { pah: .02 }); };
+export const kuyuIsik = (b, R, renk) => { renk = b.o.gunRenk || renk; const kr = b.o.karanlik ?? 0; for (const x of b.kuyular) { if (kr < .4) { b.isiklar.push({ p: [x, b.h + 5, -.7], yon: [(R() - .5) * .10, -1, 0], koni: .17, renk, guc: 20, r: b.h + 6, boy: .5, oncelik: .5 }); continue; } for (let i = 0; i < 3; i++) { const e = .30 + i * .055 + R() * .03; b.isiklar.push({ p: [x - .9 + i * .75 - e * 6, b.h + 5, -.9 - i * .5], yon: [e, -1, 0], koni: .038 + R() * .03, renk, guc: [13, 20, 9][i], r: b.h + 7, boy: .3, oncelik: .5 }); } } };
+export const tavan = (A, b, k = Y.blok) => { const K = [-60, ...b.kuyular.flatMap((x) => [x - 1, x + 1]), b.w + 60]; for (let i = 0; i < K.length; i += 2) for (let x = K[i]; x < K[i + 1]; x += 12) A.kutu([x, b.h - .02, -2.4], [Math.min(K[i + 1], x + 12), b.h + 9, .8], { k: Y.kirik, ton: .3 }, { pah: .02 }); for (const x of b.kuyular) A.kutu([x - 1.1, b.h - 2, -2.5], [x + 1.1, b.h + 9, -2.3], { k, ton: .6 }, { pah: .02 }); };
 // Mevcut duvara oturan kör kemerler. Oynanış katılarına ve temanın rastgele dizisine dokunmaz.
 function kemerliCephe(A, b, { x0, x1, alt, ust, z = 1.08, goz = 3, kandiller = [], izgara = [] }) {
   if (!(x1 > x0 && ust > alt && Number.isInteger(goz) && goz > 0))
@@ -217,7 +257,7 @@ function kemerliCephe(A, b, { x0, x1, alt, ust, z = 1.08, goz = 3, kandiller = [
   }
 }
 
-// temaların kendi havası; oyun Bolum({ sis, ortam, isikRenk, kandil }) ile değiştirebilir
+// temaların kendi havası; oyun Bolum({ sis, ortam, isikRenk, gunRenk (yukarıdan inen huzme), suRenk, suIsi, tirman, sarmasik, kandil }) ile değiştirebilir
 export const TEMA_HAVA = { sarnic: { kuyu: 27, kandil: 'mesale' }, magara: { kuyu: 34, kandil: 'kristal', isikRenk: [.16, .72, 1], sis: { alt: [.018, .085, .105], ust: [.012, .018, .045] }, ortam: { ust: [.006, .010, .018], arka: [.018, .070, .088] } } };
 // temalar: haritayı mekâna çevirir. Yeni tema: TEMA.ad = (A, b, R) => { ... }
 export const TEMA = {
@@ -264,10 +304,13 @@ export const TEMA = {
 };
 export class Bolum {
   // satirlar: eşit uzunlukta dizeler; tema: TEMA adı ya da işlev; su: su yüzeyinin y'si; isiklar: durağan ışıklar [{p, renk, guc, r, ...}]; sis, ortam: SahneCizici'ye geçer
-  constructor(satirlar, { tema = 'sarnic', su = null, isiklar = [], tohum = 7, ...o } = {}) { const uz = Math.max(...satirlar.map((r) => r.length)), kisa = satirlar.findIndex((r) => r.length !== uz); if (kisa >= 0) { console.warn(`Harita satırları eşit değil: ${kisa}. satır ${satirlar[kisa].length}, en uzunu ${uz}`); satirlar = satirlar.map((r) => r.padEnd(uz, '#')); } this.s = satirlar; this.h = satirlar.length; this.w = Math.max(...satirlar.map((r) => r.length)); this.su = su ?? -9; this.suVar = su !== null; this.tema = tema; this.isiklar = isiklar; this.tohum = tohum; this.o = o = { ...TEMA_HAVA[tema], ...o }; this.engel = []; this.susler = []; this.kendiIsik = isiklar; this.kuyuAc(o.kuyu ?? 0); satirlar = this.s; const t = performance.now(); this.yer = {}; satirlar.forEach((r, i) => { for (let c = 0; c < r.length; c++) if (r[c] !== '.' && r[c] !== '#' && r[c] !== '=') (this.yer[r[c]] ||= []).push({ x: c + .5, y: this.h - i - .5, c, r: i }); }); for (const k in this.yer) this.yer[k].sort((a, b) => a.x - b.x); this.zincirler = zincirBul(this);
+  constructor(satirlar, { tema: temaO, su = null, isiklar = [], tohum = 7, ...o } = {}) { const tema = temaO ?? 'sarnic'; this.temaBelli = !!temaO; this.temaIlk = tema; const uz = Math.max(...satirlar.map((r) => r.length)), kisa = satirlar.findIndex((r) => r.length !== uz); if (kisa >= 0) { console.warn(`Harita satırları eşit değil: ${kisa}. satır ${satirlar[kisa].length}, en uzunu ${uz}`); satirlar = satirlar.map((r) => r.padEnd(uz, '#')); } this.s = satirlar; this.h = satirlar.length; this.w = Math.max(...satirlar.map((r) => r.length)); this.su = su ?? -9; this.suVar = su !== null; this.tema = tema; this.isiklar = isiklar; this.tohum = tohum; this.kendi = o; this.o = o = { ...TEMA_HAVA[tema], ...o }; this.engel = []; this.susler = []; this.kendiIsik = isiklar; this.kuyuAc(o.kuyu ?? 0); satirlar = this.s; const t = performance.now(); this.yer = {}; satirlar.forEach((r, i) => { for (let c = 0; c < r.length; c++) if (r[c] !== '.' && r[c] !== '#' && r[c] !== '=') (this.yer[r[c]] ||= []).push({ x: c + .5, y: this.h - i - .5, c, r: i }); }); for (const k in this.yer) this.yer[k].sort((a, b) => a.x - b.x); this.zincirler = zincirBul(this);
     this.siperler = this.bul('I').map(q => ({x:q.x, taban:q.y-.5, r:this.o.siperYaricapi??(tema === 'magara' ? .72 : .40)})); this.ms = performance.now() - t; }
   // tavana kuyu ağzı açar: her `ara` metrede bir, altı boş olan yere (ara dizi ise tam o x'lere)
   kuyuAc(ara) { this.kuyular = []; if (!ara) return; const S = this.s.map((r) => [...r]), der = (c) => { let r = 0; while (r < this.h && S[r][c] === '#') r++; return r; }, uygun = (c) => c > 1 && c < this.w - 3 && [c - 1, c, c + 1, c + 2].every((q) => der(q) > 0 && der(q) < 4), L = Array.isArray(ara) ? ara : Array.from({ length: Math.floor(this.w / ara) }, (_, i) => (i + .5) * ara + Math.sin(i * 5) * ara * .18); for (const x of L) { let c = Math.floor(x); for (let k = 0; k < 6 && !uygun(c); k++) c++; if (!uygun(c)) continue; for (const q of [c, c + 1]) for (let r = der(q) - 1; r >= 0; r--) S[r][q] = ' '; this.kuyular.push(c + 1); } this.s = S.map((r) => r.join('')); }
+  // doku takımının ek yüzeyleri (8 ve sonrası): b.yuzey('cini'); takımda yoksa yedek
+  ekYuzey(set) { this.yz = Object.fromEntries((set?.sira || []).map((a, i) => [a, i])); if (!this.temaBelli) this.tema = set?.hava?.tema ?? this.temaIlk; this.o = { ...TEMA_HAVA[this.tema], ...set?.hava, ...this.kendi }; } // havası da takımdan gelir; oyunun yazdığı önceliklidir
+  yuzey(ad, yedek = Y.blok) { return this.yz?.[ad] ?? Y[ad] ?? yedek; }
   al(c, r) { return this.s[r]?.[c] ?? (r < 0 || c < 0 || c >= this.w ? '#' : '.'); }
   bul(k) { return this.yer[k] || []; }
   kaya(c, r) { return this.al(c, r) === '#'; }
@@ -284,10 +327,10 @@ export class Bolum {
   top(x, z, y) { return this.zemin(x, y ?? this.bakY ?? 0); } near() { return []; } ground(x) { return this.top(x); } height(x) { return this.top(x); } type() { return 0; } water() { return this.suVar ? this.su : null; }
   // (x0,y0) → (x1,y1) arasında katı var mı (hareketli katılar dahil)
   gorur(x0, y0, x1, y1) { const l = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(l / .2); for (let i = 1; i < n; i++) { const x = lerp(x0, x1, i / n), y = lerp(y0, y1, i / n); if (this.kati(x, y)) return false; for (const e of this.engel) if (x > e.x0 && x < e.x1 && y > e.y0 && y < e.y1 && !e.saydam) return false; } return true; }
-  agKur() { this.susler = []; this.isiklar = [...this.kendiIsik]; const A = new Ag(), R = mulberry(this.tohum), t = performance.now(); (typeof this.tema === 'function' ? this.tema : TEMA[this.tema])(A, this, R); for (const cephe of this.o.cepheler || []) kemerliCephe(A, this, cephe); const p = A.bitir(); this.agMs = performance.now() - t; return p; }
+  agKur() { this.susler = []; this.isiklar = [...this.kendiIsik]; const A = new Ag(), R = mulberry(this.tohum), t = performance.now(); (typeof this.tema === 'function' ? this.tema : TEMA[this.tema])(A, this, R); for (const cephe of this.o.cepheler || []) kemerliCephe(A, this, cephe); if (this.o.sarmasik) sarmasikKur(A, this, mulberry(this.tohum + 5), this.o.sarmasik); const p = A.bitir(); this.agMs = performance.now() - t; return p; }
   // zincirler sarkaç gibi salınır; tutan varsa ağırlığı onun yerindedir
   zincirAdim(dt) { this.zt = (this.zt || 0) + dt; for (const z of this.zincirler) { const L = Math.max(1.2, z.ust - (z.tut ?? z.alt)); z.w += (-(13 / L) * z.a - z.w * (z.tut !== null ? .55 : .8) + Math.sin(this.zt * .9 + z.x) * .012) * dt; z.a = clamp(z.a + z.w * dt, -.42, .42); z.w2 += ((z.a * .35 - z.w * .5 - z.a2) * 26 - z.w2 * 2.6) * dt; z.a2 = clamp(z.a2 + z.w2 * dt, -.6, .6); } }
   // ışık gölgesi için uzaklık alanı: hücre başına 4 örnek, metre; içerde eksi
-  sdf(q = 4) { const w = this.w * q, h = this.h * q, B = 1e4, d = new Float32Array(w * h), i = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = (x / q) | 0, r = this.h - 1 - ((y / q) | 0), k = this.al(c, r), s = k === '#' || (k === '=' && y % q >= q - 1); d[y * w + x] = s ? 0 : B; i[y * w + x] = s ? B : 0; } edt(d, w, h); edt(i, w, h); const o = new Float32Array(w * h); for (let j = 0; j < w * h; j++) o[j] = clamp((Math.sqrt(d[j]) - Math.sqrt(i[j]) + (d[j] > 0 ? -.5 : .5)) / q, -2, 8); return { w, h, o }; }
+  sdf(q = 4) { while (q > 1 && Math.max(this.w, this.h) * q > 4096) q--; const w = this.w * q, h = this.h * q, B = 1e4, d = new Float32Array(w * h), i = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = (x / q) | 0, r = this.h - 1 - ((y / q) | 0), k = this.al(c, r), s = k === '#' || (k === '=' && y % q >= q - 1); d[y * w + x] = s ? 0 : B; i[y * w + x] = s ? B : 0; } edt(d, w, h); edt(i, w, h); const o = new Float32Array(w * h); for (let j = 0; j < w * h; j++) o[j] = clamp((Math.sqrt(d[j]) - Math.sqrt(i[j]) + (d[j] > 0 ? -.5 : .5)) / q, -2, 8); return { w, h, o }; }
 }
 function edt(g, w, h) { const n = Math.max(w, h), f = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1), tek = (m) => { let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20; for (let q = 1; q < m; q++) { let s; do { const r = v[k]; s = (f[q] + q * q - f[r] - r * r) / (2 * q - 2 * r); } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = 1e20; } }; for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = g[y * w + x]; tek(h); for (let q = 0, k = 0; q < h; q++) { while (z[k + 1] < q) k++; const r = v[k]; g[q * w + x] = (q - r) ** 2 + f[r]; } } for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) f[x] = g[y * w + x]; tek(w); for (let q = 0, k = 0; q < w; q++) { while (z[k + 1] < q) k++; const r = v[k]; g[y * w + q] = (q - r) ** 2 + f[r]; } } }
