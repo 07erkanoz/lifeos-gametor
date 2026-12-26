@@ -95,6 +95,7 @@ Görünüm (hepsi hazır gelir, ek kod gerekmez):
 - **Ağaç ve ot:** oyun.json `"agaclar": ["tree_small_02", ...]` (en çok 3, Poly Haven CC0). `gametor agac`, sonra `gametor paketle agac`. Yeni tür için `blender/taranmis.py` içindeki `TUR` tablosuna satır ekle. Dosyalar yoksa çizilmiş ağaca düşer ve konsola uyarı yazar.
 - **Zemin çözünürlüğü:** oyun.json `"zeminBoy": 2048` masaüstü (bc7) dokularını tam boy pişirir, telefon en çok 1024 alır; yalnız zemini yenilemek için `gametor paketle zemin`.
 - **Bina biçemi:** `BICEM` satırında `cikma` (kapalı çıkma), `sove` (pencere sövesi), `silme`, `balkon`, `dukkan`, `cati`.
+- **Şehir merkezi:** oyun.json `"cepheler": true` (ambientCG CC0 fotoğraf cepheler, `paketle` indirir; yalnızı `paketle cephe`) ve harita seçeneği `merkez: 0..1` ya da `(x, z) => 0..1`: fotoğraf cepheli kuleler, ışıklı çatı kenarı, reklam panosu, neon tabela. `panolar: ['AD', ...]` pano adları (gerçek marka yazma). Yeni cephe: `pipeline/cepheler.json` satırı (`sutun`, `kat` karodaki pencere sayısı, `h` kat yüksekliği, `kay` .5 ise hücre yarım kayık). Yan yana binalar aynı biçemi almaz; alçak biçem eklemek için `BICEM` (en çok 16).
 - **Sokak eşyası:** `ESYA` tablosundaki adlar `gametor kaynak al <ad>` ile projeye alınırsa kaldırıma dağılır; elle koymak için `B.esyaKoy(ad, x, z, yaw)`. Alınmayanlar çizilmez.
 - `gok.hava('yagmur')` havayı yumuşak değiştirir: acik, parcali, kapali, yagmur, firtina, sisli. `gok.adim(dt)` her karede.
 - Silahsız `Kisi` ve `Kalabalik` yürüyüşünü `js/yuruyus.js` üretir (karakterin boyuna, hızına ve tarzına göre; basan ayak kaymaz). Tarz karakter tarifinden gelir (`erkek`, `kadin`, `yasli`); elle: `new Kisi(rd, ad, { stil: { ...STIL.erkek, egim: 6 }, tohum: 3 })`. Hazır klip istersen `yuru: 'yuruResmi'` ver.
@@ -175,3 +176,20 @@ const me = new Platformcu(B), b = new Bekci(B, 88, 6), s = new Sandik(B, 28.5, 6
 - `Shell({ ayarlar: [{ ad: 'Kamera', anahtar: 'kamera', secenek: [[1, 'Normal'], [1.25, 'Geniş']], varsayilan: 1 }] })`: ayarlar ekranına oyunun kendi seçeneği; değer `sh.save.kamera`.
 - Örgü, kuyruk, zincir gibi sallanan parça: `Serit`i çizmeden ip olarak kullan (`serit.p` noktaları), üstüne küçük modeller diz; hazırı `Takilar` `orgu`.
 - `karakter ad --onizle` önden, yandan ve arkadan üç kare çıkarır; pişirmeden önce bunlara bak.
+
+## Yarış (drift ve nitro)
+Çalışan örnek: `ornekler/nitro` (`src/pist.js` pist, `src/main.js` oyun). Şehir üstünde kurulur (`SehirCizici`).
+- `YarisAraci(world, spec)`: oyunlaştırılmış sürüş; `step({ x, gaz, fren, drift, nitro })` 120 Hz. Ayarlar `YARIS` tablosunda (son hız, tutuş, drift açısı, nitro yakımı). `a.olay` okunup boşaltılır: driftBas, driftBit (puan), nitroBas, nitroBit, carp (guc, p, n). Gerçekçi araç isteniyorsa `Vehicle`.
+- `Yaris(world, Y, { tur, rakip: [{ ad, guc, boya }], trafik, serit })`: ızgara, geri sayım, tur, sıralama, rakipler, pistteki sivil trafik, kıl payı ödülü. `basla(arac)`, her adım `adim(dt, giris)` (oyuncuyu da yürütür), `sira()`, `olay` (say, tur, kil, bitti). `seyirci(yaris, [[metre, adet, taraf]])` → `Kalabalik`'a verilecek liste.
+- Uçuş: araç zemini `world.top`'tan okur, zemin altından çekilince uçar (`uc`, `in` olayları); havada drift düğmesi tam dönüştür. Rampa: `map.rampa: [{ x, z, yaw, en, boy, yuk }]` yüksekliği, `ek: (B) => rampaCiz(B, r)` görüntüyü ekler; yer için `yaris.yer(metre, pay)`.
+- `AracHasari`: `h.vur(arac, carpOlayi)`, `ciz.parca(c, dyn, { hasar: h })` → göçük, çizik, çatlak cam, sönen lamba; her araçta çalışır, modelde iş gerekmez.
+- Renk işleme: `scene()` içinde `renk: [karşıtlık, doygunluk, gölge/ışık ayrımı]`, `ortam: [r, g, b]` (gölgelerin aydınlığı), `tonDenge: 0..1`. Düz ve soluk görünen sahnede önce bunlara ve alçak güneşe bak. Hava `yagmursonu`: ıslak yol, açık gök.
+- `YarisKamera`: driftte yana kayar, hızla ve nitroda açılır. `yarisPilot(a, Y, d)`: kapalı çizgiyi `[[x, z], ...]` drift ve nitroyla sürer (rakip ve sınama için). `yolaDon(a, Y, d, dt)`: takılanı piste koyar.
+- `pistBariyeri(B, Y)`: ışıklı bariyer, çarpışma ve viraj okları; harita seçeneğine `ek: (B) => pistBariyeri(B, Y)` yazılır. `bos: (x, z) => true` o yere sokak eşyası (çöp kutusu, tabela) koydurmaz. `ek(B)` şehre her türlü ek yapı koymak için de kullanılır.
+- Sürüş yardımı: `step({ ..., yol: yolBilgi(a, Y, d, güç) })`. Parmak bırakılınca araç yola döner, bariyerden uzak durur; yönsüz drift düğmesi viraja doğru kaydırır. `d`, `yolaDon` ile ortaktır.
+- `Shell({ kunye: '...' })`: ayarlar ekranının altına kaynak ve lisans satırı yazar; CC BY varlık kullanıyorsan zorunlu.
+- Topuz: `dokunma: { topuz: 'sol', eksen: 'x', egri: 1.15 }` yalnız sağ-sol okur; yarışta bunu kullan ('xy'de parmak yukarı kayınca direksiyon zayıflar).
+- Islak yol ve boya: `yolKot` (yolun yüksekliği, düz pist ister) verilince ıslak havada yol düzlem aynası olur; `cevre: [x, y, z]` araç boyasına gerçek zamanlı çevre küpü verir. Kademe alanları `ayna`, `cevre` (0 kapatır), sahnede `ayna: 0` kapatır. `lambaRenk: [r, g, b]` harita seçeneği sokak lambasının rengini değiştirir.
+- `Izler`: lastik izi, sahnede `izler`. Sahne alanları: `hizBulanik` 0-1, `kamHiz` (yağmur öne eğilir), `ses.oto.nitro`.
+- Teker ve kaliper: araç kaydında `teker` dönen parça, isteğe bağlı `kaliper` direksiyonla dönen ama tekerle dönmeyen parçadır (`kaliper_spor`). Teker açısını kareler arasında `a.prev.rot` ile yumuşat.
+- Başka örneğin modelini kullanan oyun `modeller.json` içinde onun dosyasını gösterir (`"../../sehir/blender/modeller/x.glb"`); yalnız `paylasilan` yetmez, çünkü `work/` git dışında.

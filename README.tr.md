@@ -13,6 +13,7 @@ GameTor; Unity, Unreal ya da Godot üstüne kurulu değildir. Çizim, fizik, kum
 | Oyun | Ne |
 |---|---|
 | **Yosun Postası** (deponun kökü) | Maket dünyada kamyonla teslimat: 2 harita, 14 görev, 5 hava durumu |
+| **Nitro** (`ornekler/nitro`) | Şehirde sokak yarışı: drift, nitro, rampalar, üç rakip, sivil trafik, ezilip çizilen araçlar |
 | **Lokma** (`ornekler/lokma`) | Hiç doymayan köpek balığı: mercanlar, batık gemi, balık sürüleri, yüzen insanlar, kumsal |
 | **Çınar** (`ornekler/cinar`) | Ormanda hikâyeli macera: soru sandıkları, yedi tür düşman |
 | **Zemberek** (`ornekler/zemberek`) | 3B platform |
@@ -20,18 +21,58 @@ GameTor; Unity, Unreal ya da Godot üstüne kurulu değildir. Çizim, fizik, kum
 | **Böcek Avı**, **Karakol** (`ornekler/bocek-avi`, `ornekler/karakol`) | Birinci şahıs nişancı |
 | **Gülle** (`ornekler/gulle`) | Açık çölde fizikle yıkım |
 
-Ekran görüntüleri [İngilizce sayfada](README.md#games-made-with-it).
+| Nitro | Lokma |
+|---|---|
+| ![Nitro yarışı](docs/img/nitro.jpg) | ![Lokma, su yüzü](docs/img/lokma-yuzey.jpg) |
+| ![Nitro, rampadan uçuş](docs/img/nitro-ucus.jpg) | ![Lokma, resif](docs/img/lokma-resif.jpg) |
+
+Öteki ekran görüntüleri [İngilizce sayfada](README.md#games-made-with-it).
 
 ## Motorda neler var
 
 - **Çizim:** pişmiş ışık haritaları, hareketli güneş, temas gölgesi, su yansıması, bitki örtüsü, alan derinliği. Doku biçimi telefonda ASTC, masaüstünde BC7, yedekte WebP.
 - **Fizik:** kutu, küre, kapsül ve dışbükey gövdeler; menteşe, yay, ip; patlama, yüzdürme, ışın sorgusu. Saniyede 120 sabit adım, tekrarlanabilir sonuç.
 - **Canlı deniz:** su altı ve su üstü aynı karede. Derinlikle solan ışık, dipteki ışık oyunları, güneş huzmesi, köpük, sallanan yosun, kabarcık; yüzme ve sıçrama fiziği, balık sürüleri, yüzen insanlar ve 72 deniz modelinin üretim kodu.
+- **Yarış takımı:** drift ve nitrolu araç, sürüş yardımı, rampadan uçuş ve havada tam dönüş; rakipler, tur, sıralama, geri sayım, çarpınca savrulan trafik, kıl payı ödülü, seyirciler (`YarisAraci`, `Yaris`, `seyirci`).
+- **Araç hasarı:** çarpılan yer göçer, boya çizilir, cam çatlar, lamba söner; her araçta çalışır, modele ek iş gerekmez (`AracHasari`).
+- **Islak yol ve boya:** gerçek zamanlı yol aynası, araç boyasında çevre yansıması, yağmur, lastik izi, hız bulanıklığı, renk işleme.
 - **Tek tarifle hazır oyun:** bölümü, canlıları ve görevleri yazarsın, gerisini motor yürütür: `platformOyunu`, `maceraOyunu`, `oburOyunu`.
 - **Kapalı mekân:** yazıyla çizilen bölüm, pişirme beklemeden geometriye, çarpışmaya ve ışığa dönüşür.
 - **Karakter ve araç:** ortak iskelet, yürüyüş ve koşu, kaymayan ayaklar, serbest düşen gövde; süspansiyonlu dört tekerli araç.
 - **Oyun kabuğu:** menü, ayarlar, kayıt, ses, dokunmatik, klavye, fare ve oyun kolu. Dokunmatikte sabit topuz ve düğmeler ya da bir yarı yön, öteki yarı tek düğme.
 - **Hazır model alma:** glb, obj, fbx, stl, ply ve blend dosyaları (`gametor al`).
+
+## Deniz oyunu yapmak
+
+`oburOyunu` bütün oyunu tek tariften yürütür: deniz tabanı, bitkiler, canlılar, görevler. Harita pişirmek gerekmez, yalnız deniz modelleri pişer. Tam örnek: [`ornekler/lokma/src/main.js`](ornekler/lokma/src/main.js).
+
+```js
+import { oburOyunu } from 'gametor';
+oburOyunu({
+  ad: 'Resif', giris: 'Yüz, ye, büyü.',
+  deniz: { x0: -120, x1: 120, tohum: 4, taban: [[-140, 5], [-110, 0], [-80, -8], [0, -18], [120, -14]],
+    serpme: [{ id: 'mercan_dal', adet: 200, x: [-90, 60], z: [-34, -1.2], boy: [.7, 1.6] }], esya: [] },
+  kural: { baslangic: [-70, -4], canlilar: [{ tur: 'hamsi', adet: 300, grup: 60, x: [-90, 100], y: [-10, -2] }] },
+});
+```
+
+## Yarış oyunu yapmak
+
+![Nitro, yağmurlu gece](docs/img/nitro-gece.jpg)
+
+Kapalı bir çizgi çizersin; motor onu bariyerli, viraj oklu, rampalı, rakipli ve trafikli bir şehir pistine çevirir. Çizim ve kumanda dışında parçalar:
+
+```js
+const Y = pist();                                    // [[x, z], ...] kapalı orta çizgi
+const yaris = new Yaris(world, Y, { tur: 3, rakip: [{ ad: 'Kaya', guc: .03, boya: [.6, .05, .03] }], trafik: 8 });
+const arac = new YarisAraci(world), hasar = new AracHasari({ ...YARIS });
+yaris.basla(arac);                                      // ızgara ve geri sayım
+yaris.adim(dt, { x, gaz: 1, fren, drift, nitro });     // 120 Hz: oyuncu, rakipler, trafik, turlar
+yaris.sira();                                          // kaçıncı olduğun
+for (const e of arac.olay.splice(0)) if (e.tur === 'carp') hasar.vur(arac, e);   // çarptığı yer göçer
+```
+
+Tam örnek: [`ornekler/nitro`](ornekler/nitro). `src/pist.js` pist, `src/main.js` oyundur. Adrese `?gece` eklersen yağmurlu gece açılır. Ayrıntılı rehber: [`motor/AGENTS.md`](motor/AGENTS.md).
 
 ## Kurulum
 

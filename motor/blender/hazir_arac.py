@@ -9,13 +9,15 @@ OLCU = {
     'sedan': dict(boy=4.5, en=1.80, yuk=1.45, dingil=(1.36, -1.34), iz=1.56, teker_r=.33, teker='teker_sedan'),
     'kamyonet': dict(boy=5.2, en=1.90, yuk=1.82, dingil=(1.66, -1.56), iz=1.62, teker_r=.39, teker='teker_kamyonet'),
     'otobus': dict(boy=10.5, en=2.52, yuk=3.05, dingil=(2.75, -2.75), iz=2.14, teker_r=.48, teker='teker_otobus'),
+    'spor': dict(boy=4.45, en=1.92, yuk=1.26, dingil=(1.30, -1.30), iz=1.62, teker_r=.345, teker='teker_spor'),
 }
 OLCU['taksi'] = dict(OLCU['sedan'], yuk=1.57)
 
 # ---------------------------------------------------------------- malzeme
 @mat
-def boya(col='#e4e4e2'):
+def boya(col='#e4e4e2', temiz=False):
     col = os.environ.get('ARAC_RENK', col); m = M('arac_boya'); z = m.co_z(); n = m.noise(3, 5, .6); kir = m.math('MULTIPLY', m.ramp(z, [(.2, 1.), (.62, 0.)]), m.ramp(n, [(.3, .15), (.7, .5)]))
+    if temiz: return m.done(hx(col), m.mix(.19, .22, n), 0, coat=.8)
     return m.done(m.mix(hx(col), hx('#8f8779'), kir), m.mix(.24, .6, kir), 0, coat=.6)
 @mat
 def plastik(col='#17181a', r=.62): m = M('arac_plastik'); n = m.noise(160, 2); return m.done(m.mix(hx(col), hx('#4a463f'), m.math('MULTIPLY', m.ramp(m.co_z(), [(.15, 1.), (.5, 0.)]), .35)), r, 0, m.bump(n, .12, .002))
@@ -27,8 +29,8 @@ def camm():
     """koyu cam; 'ton' özniteliği içerinin seçilen silueti"""
     m = M('arac_cam'); t = m.n('ShaderNodeAttribute', attribute_name='ton').outputs['Fac']; return m.done(m.ramp(t, [(0., hx('#07090a')), (.5, hx('#23292b')), (1., hx('#66706f'))]), .05, 0, coat=.5)
 @mat
-def stop(col='#8e0a0c', e=1.6):
-    m = M('arac_stop'); w = m.wave(14, 0, axis='Z', detail=0); v = m.voro(70, rnd=.1); return m.done(m.mix(hx(col), hx('#d8262a'), m.math('MULTIPLY', w, m.ramp(v, [(.1, .9), (.6, .1)]))), .12, 0, m.bump(v, .3, .003), emit=e, coat=.5)
+def stop(col='#8e0a0c', e=1.6, ac='#d8262a'):
+    m = M('arac_stop'); w = m.wave(14, 0, axis='Z', detail=0); v = m.voro(70, rnd=.1); return m.done(m.mix(hx(col), hx(ac), m.math('MULTIPLY', w, m.ramp(v, [(.1, .9), (.6, .1)]))), .12, 0, m.bump(v, .3, .003), emit=e, coat=.5)
 SIYAH = lambda: duz('#08090a', .75); PARLAK = lambda: duz('#0b0c0e', .16, coat=.4); KROM = lambda: duz('#c9ccd0', .16, .95); AYNA = lambda: duz('#aeb4b8', .12, .9)
 
 # ---------------------------------------------------------------- gövde alanı
@@ -199,18 +201,18 @@ def kollar(k, g):
     for a, b in g.t['kapilar']:
         y = b + .20; z = g.omuz(y) - g.t.get('kolalt', -.028)
         for s in (-1, 1):
-            p, n = isin(g.tam, (s * 1.4, y, z), (-s, 0, 0)); k.hi and k.ball(1., p - n * .012, boya(), (.018, .075, .028), 2); q = p + n * .015; k.box((.02, .215, .030), q, (0, -s * math.atan2(n[2], abs(n[0])), 0), boya(), .009)
+            p, n = isin(g.tam, (s * 1.4, y, z), (-s, 0, 0)); B = getattr(g, 'boya', boya)(); k.hi and k.ball(1., p - n * .012, B, (.018, .075, .028), 2); q = p + n * .015; k.box((.02, .215, .030), q, (0, -s * math.atan2(n[2], abs(n[0])), 0), B, .009)
 def ayna(k, g):
     """dış dikiz aynası: gövde renginde kabuk, siyah ayak, arkada cam"""
     kollar(k, g)
     y = g.t.get('ayna', g.t['kapilar'][0][0] - .10); z = g.t['yancam']['kot'](y) + .065; hi = k.hi
     for s in (-1, 1):
         p, n = isin(g.tam, (s * 1.4, y, z - .055), (-s, 0, 0)); c = np.array((s * (abs(p[0]) + .135), y + .01, z + .02)); k.tube([p - n * .02, p + n * .05 + np.array((0, 0, .012)), c - np.array((s * .03, 0, .045))], [.028, .022, .024], plastik(), 6, 2)
-        V = []; ns, nr = (28, 14) if hi else (10, 5)
+        V = []; ns, nr = (28, 14) if hi else (16, 7) if g.ad == 'spor' else (10, 5)
         for j in range(nr + 1):
             t = j / nr; r = math.sin(t * math.pi / 2) ** .55; yy = .075 * math.cos(t * math.pi / 2) - .02
             for i in range(ns): a = 2 * math.pi * i / ns; e = 2 / 3.2; V.append((math.copysign(abs(math.cos(a)) ** e, math.cos(a)) * .108 * r * (1 + .0 * s), yy, math.copysign(abs(math.sin(a)) ** e, math.sin(a)) * .072 * r * (1 - .12 * s * math.cos(a))))
-        T = [(j * ns + i, j * ns + (i + 1) % ns, (j + 1) * ns + (i + 1) % ns, (j + 1) * ns + i) for j in range(nr) for i in range(ns)]; k.add(V, T + [tuple(nr * ns + i for i in range(ns))], boya(), c, (0, 0, -s * .12))
+        T = [(j * ns + i, j * ns + (i + 1) % ns, (j + 1) * ns + (i + 1) % ns, (j + 1) * ns + i) for j in range(nr) for i in range(ns)]; k.add(V, T + [tuple(nr * ns + i for i in range(ns))], getattr(g, 'boya', boya)(), c, (0, 0, -s * .12))
         if hi: k.add([(v[0] * .88, -.022, v[2] * .86) for v in V[-ns:]] + [(v[0] * .88, -.03, v[2] * .86) for v in V[-ns:]], [tuple(range(ns)), tuple(range(ns, 2 * ns))], duz('#59636a', .05, .6), c, (0, 0, -s * .12))
 def _govde_dusuk(k, g, ucgen):
     W = g.o['en'] / 2; L = g.L; A = ag_cikar(g, (-W - .06, -L - .08, .08), (W + .06, L + .08, g.o['yuk'] + .08), .03 if L < 4 else .045); _, A, _ = kes(A, g.kuyu(A[0])); o = sadelestir(A, ucgen, g)
@@ -256,10 +258,104 @@ def acilim(k, govde):
                 if al[p.index]:
                     for l in p.loop_indices: c = me.vertices[me.loops[l].vertex_index].co; uv[l].uv = (10 + T(c.x, .45), T(c.y, .55))
 def oto(k, ad, ucgen=4000):
-    g = Otobus() if ad == 'otobus' else Oto(ad, TASLAK[ad]); k.h = HASSAS * (1.5 if ad == 'otobus' else 1)
+    g = Otobus() if ad == 'otobus' else Spor(ad, TASLAK[ad]) if ad == 'spor' else Oto(ad, TASLAK[ad]); k.h = HASSAS * (1.5 if ad == 'otobus' else 1)
     gv = (g.yuksek(k) if hasattr(g, 'yuksek') else _govde_yuksek(k, g)) if k.hi else _govde_dusuk(k, g, ucgen); (g.ayna if hasattr(g, 'ayna') else lambda k: ayna(k, g))(k); ekler(k, g, ad)
     if not k.hi: acilim(k, gv)
     return dict(boxes=[(0, 0, g.o['en'] / 2 - .03, g.L - .05)])
+
+# ---------------------------------------------------------------- spor yarış arabası
+def _spor_ek(s, P, f):
+    """arka difüzör boşluğu: tabandan arkaya yükselen rampa"""
+    x, y, z = P.T; return smax(f, -smax(np.abs(x) - .50, z - (.15 + .40 * np.maximum(-1.70 - y, 0)), y + 1.70, k=.03), k=.02)
+TASLAK['spor'] = dict(
+    ust=[(-2.25, .985), (-2.12, .972), (-1.95, .945), (-1.6, .915), (-1., .88), (0, .86), (.6, .85), (.95, .828), (1.3, .79), (1.7, .735), (2.0, .672), (2.225, .60)],
+    kab=[(-2.35, .78), (-2.1, .905), (-1.85, .985), (-1.5, 1.080), (-1.1, 1.170), (-.7, 1.235), (-.35, 1.260), (-.08, 1.252), (.15, 1.200), (.40, 1.085), (.75, .875), (1.1, .66)], kabyum=.06,
+    plan=[(-2.225, .845), (-1.9, .905), (-1.5, .938), (-1.2, .938), (-.6, .895), (0, .880), (.6, .888), (1.3, .933), (1.7, .918), (2.0, .875), (2.225, .80)], kabplan=[(-2.2, .46), (-1.7, .57), (-1.2, .665), (-.6, .74), (0, .77), (.6, .77), (1., .74)], kabyan=[(.7, .03), (.87, 0), (.96, -.03), (1.05, -.08), (1.15, -.145), (1.25, -.225)],
+    omuz=[(-2.2, .87), (-1.3, .845), (-.5, .775), (0, .75), (.6, .74), (1.3, .745), (1.8, .69), (2.2, .62)], yan=YAN, gocuk=.034, camur=.018, bosluk=.034, kenar=.07, tavankavis=.050, tavankenar=.10,
+    on=[(.10, 2.08), (.17, 2.17), (.27, 2.215), (.42, 2.225), (.53, 2.205), (.62, 2.14), (.71, 2.0), (.9, 1.6)], arka=[(.10, 2.0), (.20, 2.09), (.32, 2.17), (.44, 2.205), (.58, 2.205), (.70, 2.165), (.80, 2.150), (.89, 2.185), (.96, 2.225), (1.05, 2.225)], burun=.40, kic=.19,
+    alt=[(-2.2, .235), (-1.8, .17), (-1.2, .15), (1.2, .15), (1.9, .155), (2.2, .165)], orta=-.25, ek=_spor_ek,
+    yancam=dict(kot=egri([(-1.4, 1.0), (-.8, .945), (0, .905), (1., .875)], .1), arka=lambda y, z: (-1.02 - y) * .8 + (z - 1.0) * .55, tavan=.088), oncam=(.10, .70), arkacam=(-1.80, -.74), arkapay=.085, koltuk=(-.42,), direk=(-.60,),
+    kapilar=((.66, -.60),), kaput=(.82, 2.0), alt_izgara=(.60, .180, .400), izgara=(.4, .5, .6), far=[(.44, .568), (.80, .588), (1.08, .640), (1.24, .700), (.88, .668), (.48, .610)], stop=[(-.2, .742), (.74, .742), (1.00, .728), (1.13, .752), (1.10, .800), (.74, .786), (-.2, .784)], tampon=(.52, .757), kolalt=-.035)
+class Spor(Oto):
+    """alçak, uzun kaputlu iki kapılı coupe; ön ve arka çamurluk sırtları kaputtan ve bagajdan yüksektir"""
+    boya = staticmethod(lambda: boya(temiz=True)); EG = [(-.012, .13), (.010, .128), (.020, .085), (.021, .02), (.016, -.05), (.018, -.11), (.030, -.135), (.024, -.137), (.006, -.10), (-.004, -.05), (-.008, .02), (-.010, .085)]   # kanat kesiti (z, y)
+    MERCEK = ((.68, .616), (.80, .628), (.92, .647))
+    def Z(s, x, y):
+        a = np.abs(x); on = smooth(.55, 1.2, y) * smooth(2.15, 1.55, y); ar = smooth(-.45, -1.15, y) * smooth(-2.2, -1.75, y)
+        return s.ust(y) - .060 * (a / .8) ** 2.4 + .062 * on * np.exp(-((a - .73) / .13) ** 2) + .075 * ar * np.exp(-((a - .77) / .16) ** 2) - .014 * on * np.exp(-((a - .50) / .10) ** 2)
+    ayna = lambda s, k: ayna(k, s)
+    def yuksek(s, k):
+        g = s; t = g.t; W = g.o['en'] / 2; L = g.L; A = ag_cikar(g, (-W - .06, -L - .08, .08), (W + .06, L + .08, g.o['yuk'] + .08), k.h); B, CB, S, PR = g.boya(), plastik('#121315', .5), SIYAH(), PARLAK(); on = lambda V: V[:, 1] > 0
+        def bol(sf, d, mt, duv=None):
+            nonlocal A
+            ic, A, kn = kes(A, sf(A[0]))
+            if len(ic[2]) and mt: nesne(k, it(ic, d) if d else ic, mt)
+            if d: nesne(k, duvar(kn, d), duv or S)
+            return ic
+        def oluk(sf, w=.003, d=.008):
+            nonlocal A
+            A, ol = derz(A, sf, w, d); ol and nesne(k, ol, DERZ())
+        A = davlumbaz(k, g, A, duz('#0c0c0d', .95))
+        for sf, dar in ((g.yancam, .015), (g.oncam, .022), (g.arkacam, .026)):
+            ic = bol(sf, 0, None); cm = sf(ic[0], dar)
+            if sf == g.yancam: cm = np.maximum(cm, .020 - np.abs(ic[0][:, 1] + .66 + .10 * (ic[0][:, 2] - 1.1)))
+            c, cer, kn = kes(ic, cm); nesne(k, cer, PR); nesne(k, duvar(kn, .003), S); _cam(k, c, _icsil(g))
+        # stop: parlak siyah bant, içinde boydan boya ince ışık
+        ark = lambda V: np.maximum(V[:, 1] + 1.55, -.05 - g.altg(V)); pn = lambda V: np.maximum(ark(V), kutu2(g.u(V), V[:, 2], -2., 1.19, .700, .826, .030)); ic = bol(pn, 0, None); V = ic[0]; st = np.maximum(cokgen(g.u(V), V[:, 2], t['stop'], .012), -9.)
+        gv, dis, _ = kes(ic, st); nesne(k, dis, PR); nesne(k, gv, stop('#6a0507', 2.2, '#a30f13'))   # duvarsız: dokuda kenar parlaması kalmaz
+        # farlar: koyu yuva, altında ince gündüz ışığı, üç küçük mercek
+        F = t['far']; fs = lambda V: np.where(on(V), cokgen(g.u(V), V[:, 2], F, .012), 1.); ic = bol(fs, .012, None); V = ic[0]; u = g.u(V)
+        zf = lambda V: V[:, 2] - np.interp(g.u(V), [q[0] for q in F[:4]], [q[1] for q in F[:4]]); alt_, ic, _ = kes(ic, zf(V) - .010); led, ic, _ = kes(ic, zf(ic[0]) - .023); nesne(k, it(alt_, .012), duz('#0d0e10', .2, coat=.5)); nesne(k, it(led, .006), duz('#f2f5f6', .2, 0, 3.)); V = ic[0]; u = g.u(V); me_ = np.min([np.hypot(u - a, V[:, 2] - b) for a, b in g.MERCEK], 0)
+        mr, ic, _ = kes(ic, me_ - .0095); nesne(k, it(mr, .010), duz('#e8eef2', .06, .1, 2.4, .5)); hl, ic, _ = kes(ic, np.min([np.hypot(g.u(ic[0]) - a, ic[0][:, 2] - b) for a, b in g.MERCEK], 0) - .0130); nesne(k, it(hl, .008), AYNA()); nesne(k, it(ic, .012), duz('#0d0e10', .2, coat=.5))
+        # ön alt ızgara ve yan hava girişleri
+        ax, a0, a1 = t['alt_izgara']; bol(lambda V: np.where(on(V), cokgen(np.abs(V[:, 0]), V[:, 2], [(-1, a0), (ax + .08, a0), (ax + .06, a0 + .06), (ax - .10, a1), (-1, a1)], .02), 1.), .055, S)
+        bol(lambda V: np.where(on(V), cokgen(g.u(V), V[:, 2], [(.80, .19), (1.04, .20), (1.15, .47), (1.07, .475), (.84, .33)], .018), 1.), .045, S)
+        for i in range(4):
+            z = a0 + (a1 - a0) * (i + .5) / 4; P = []
+            for x in np.linspace(-1, 1, 11) * (ax + .04 - .13 * i / 4): p, _ = isin(g, (x, L + .3, z), (0, -1, 0)); P.append((x, p[1] - .022, z))
+            k.tube(P, .006, PR, 6, 2)
+        # kaput hava çıkışları (yarıklı), ön çamurluk arkası ve arka teker önü ağızları
+        hv = [(.19, 1.16), (.41, 1.06), (.45, 1.20), (.25, 1.34)]; bol(lambda V: np.where(V[:, 2] > .6, cokgen(np.abs(V[:, 0]), V[:, 1], hv, .015), 1.), .030, S)
+        for sx in (-1, 1):
+            for i in range(3):
+                c = np.array((.325, 1.135 + .055 * i)); e = np.array((.105 - .006 * i, -.046)); P = [isin(g, (sx * (c[0] + e[0] * q), c[1] + e[1] * q, 1.6), (0, 0, -1)) for q in (-1, 0, 1)]; k.tube([p - n * .010 for p, n in P], .009, CB, 6, 2)
+        yv = lambda V, nk, r: np.where(np.abs(V[:, 0]) > .6, cokgen(V[:, 1], V[:, 2], nk, r), 1.)
+        bol(lambda V: yv(V, [(.875, .40), (.835, .60), (.775, .64), (.80, .40)], .012), .030, S); bol(lambda V: yv(V, [(-.72, .42), (-.86, .56), (-.90, .70), (-.80, .70), (-.68, .52)], .014), .035, S)
+        # arka: tampon köşesinde dik yarık, altta koyu difüzör bölgesi
+        bol(lambda V: np.where(on(V), 1., cokgen(g.u(V), V[:, 2], [(1.00, .46), (1.07, .45), (1.15, .635), (1.07, .635)], .012)), .030, S)
+        alt = lambda V: np.where(V[:, 1] < -1.75, smax(V[:, 2] - .435 - .045 * smooth(.47, .37, np.abs(V[:, 0])), g.u(V) - .90, k=.05), 1.)
+        oluk(alt); bol(alt, .004, CB); bol(lambda V: V[:, 2] - .205, 0, CB)
+        # derzler
+        Zu = lambda V: g.kab(g.ky(.62, V[:, 1])) - t['yancam']['tavan'] + .028; a, b = t['kapilar'][0]
+        oluk(lambda V: np.maximum(smax(V[:, 1] - .10 * np.clip(V[:, 2] - 1., 0, 1) - a - .06 * smooth(.3, .7, V[:, 2]) + .06, b - V[:, 1] - .10 * np.clip(.75 - V[:, 2], 0, 1), .27 - V[:, 2], V[:, 2] - Zu(V), k=.05), .4 - np.abs(V[:, 0])))
+        ka, kb = t['kaput']; oluk(lambda V: smax(np.abs(V[:, 0]) - .50 - .13 * smooth(2.0, .9, V[:, 1]), ka - g.ky(V[:, 0], V[:, 1]), V[:, 1] + .25 * (np.abs(V[:, 0]) / W) ** 2.4 - kb, .5 - V[:, 2], k=.06))
+        oluk(lambda V: smax(np.abs(V[:, 0]) - .60 - .05 * smooth(-1.6, -2.1, V[:, 1]), V[:, 1] + .66 - .12 * V[:, 0] ** 2, .79 - V[:, 2], k=.03))
+        to, ta = t['tampon']; oluk(lambda V: smax(g.wy[0] + .2 - V[:, 1], V[:, 2] - to, k=.02)); oluk(lambda V: smax(V[:, 1] - g.wy[1] + .2, V[:, 2] - ta, k=.02))
+        nesne(k, A, B, 'govde')
+        for x0, x1 in ((.60, -.03), (.0, -.58)):   # silecekler
+            P = [];
+            for i in range(6): x = x0 + (x1 - x0) * i / 5; p, n = isin(g, (x, t['oncam'][1] - .02 - .05 * i / 5 - x * x * .17, 2.6), (0, 0, -1)); P.append(p + n * .010)
+            k.tube(P, .008, S, 6, 2)
+    def ekler(s, k):
+        """iki ağda da olan parçalar: ön dudak, marşpiyel, difüzör kanatları, egzoz, arka kanat"""
+        g = s; CB = plastik('#121315', .5); PR = PARLAK(); L = g.L
+        def levha(dis, ic, z0, z1, mt):   # dış ve iç kenar çizgisi arasında kapalı levha
+            n = len(dis); V = [(p[0], p[1], z) for p, q in zip(dis, ic) for p, z in ((p, z0), (p, z1), (q, z1), (q, z0))]; k.add(V, [(i * 4 + e, i * 4 + (e + 1) % 4, i * 4 + 4 + (e + 1) % 4, i * 4 + 4 + e) for i in range(n - 1) for e in range(4)] + [(3, 2, 1, 0), tuple(n * 4 - 4 + e for e in range(4))], mt, bevel=.004)
+        X = np.linspace(-.90, .90, 15); Y = np.array([float(g.YO(np.array([x]), np.array([.17]))[0]) for x in X]); levha([(x, y + .050) for x, y in zip(X, Y)], [(x, y - .22) for x, y in zip(X, Y)], .122, .142, CB)
+        for sx in (-1, 1):
+            k.box((.010, .15, .045), (sx * .895, 1.79, .160), (0, 0, sx * .42), CB, .003)
+            Y = np.linspace(-.89, .89, 9); D = [float(g.X(np.array([y]), np.array([.24]))[0]) + .022 for y in Y]; levha([(sx * d, y) for d, y in zip(D, Y)], [(sx * .72, y) for y in Y], .118, .150, CB)
+        for x in (-.375, -.19, 0, .19, .375): k.box((.012, .44, .15), (x, -1.965, .225), (-.16, 0, 0), PR, .003)
+        k.box((.075, .02, .030), (0, -2.192, .420), (0, 0, 0), stop('#6a0507', 2.2, '#a30f13'), .004)
+        for sx in (-1, 1):   # egzoz: kalın ağızlı boru, içi siyah
+            r, ri = .070, .058; o = torna(k, [(r - .004, 0), (r, .17), (r - .001, .222), (r - .005, .228), (ri + .001, .226), (ri, .215), (ri - .003, .06), (0, .06)], 18, (sx * .635, -1.965, .330), (math.pi / 2, 0, 0), duz('#8b8f96', .22, .95)); o.data.materials.append(SIYAH())
+            for p in o.data.polygons: c = p.center; p.material_index = int(math.hypot(c[0] - sx * .635, c[2] - .330) < ri - .0005 and c[1] > -2.172)
+        # arka kanat
+        n = len(g.EG); xs = np.linspace(-.77, .77, 9 if not k.hi else 25); zk = lambda x: 1.185 - .030 * abs(x / .77) ** 3; V = [(x, -2.045 + y, zk(x) + z) for x in xs for z, y in g.EG]; m = len(xs)
+        k.add(V, [(i * n + e, i * n + (e + 1) % n, (i + 1) * n + (e + 1) % n, (i + 1) * n + e) for i in range(m - 1) for e in range(n)] + [tuple(range(n))[::-1], tuple((m - 1) * n + e for e in range(n))], g.boya())
+        for sx in (-1, 1):
+            k.box((.014, .31, .115), (sx * .776, -2.045, 1.150), (0, 0, 0), PR, .005)
+            V = [(sx * .40 + q * .009, y, z) for q in (-1, 1) for y, z in ((-1.86, .90), (-2.07, .90), (-2.10, 1.185), (-1.98, 1.185))]; k.add(V, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], PR, bevel=.003)
 
 # ---------------------------------------------------------------- belediye otobüsü
 class Otobus:
@@ -326,6 +422,7 @@ class Otobus:
     def ayna(s, k):
         for sx in (-1, 1): p, n = isin(s.tam, (sx * 1.02, 6., 2.62), (0, -1, 0)); c = np.array((sx * 1.36, 5.24, 2.06)); k.tube([p - n * .03, p + (sx * .12, .17, .06), (sx * 1.35, 5.27, 2.55), c + (0, 0, .18)], .020, SIYAH(), 6, 2); k.box((.20, .10, .40), c, (0, 0, -sx * .25), plastik('#17181a', .5), .04, taper=.92); k.hi and k.box((.16, .01, .34), c - np.array((sx * .012, .048, 0)), (0, 0, -sx * .25), duz('#59636a', .05, .6), .01)
 def ekler(k, g, ad):
+    if ad == 'spor': return g.ekler(k)
     p, n = isin(g.tam, (0, 0 if ad == 'otobus' else -.95 if ad != 'kompakt' else -1.25, 2.6), (0, 0, -1)) if ad != 'otobus' else (0, 0)
     if ad in ('sedan', 'taksi', 'kompakt'): k.box((.035, .15, .055), p + np.array((0, -.02, .018)), (-.28, 0, 0), PARLAK(), .012, taper=.35)
     if ad == 'taksi':
@@ -344,7 +441,7 @@ def lastik():
     m = M('arac_lastik'); n = m.noise(12, 5, .7); return m.done(m.mix(hx('#141415'), hx('#2b2926'), n), .82, 0, m.bump(m.noise(220, 2), .15, .002))
 @mat
 def jant(col='#a9adb2', r=.26, me=.85): m = M('arac_jant'); n = m.noise(8, 5, .7); return m.done(m.mix(hx(col), hx('#4b463f'), m.ramp(n, [(.5, 0.), (.9, .5)])), r, me)
-TEKER = {'teker_kompakt': (.31, .195, .205, 7, 'tek'), 'teker_sedan': (.33, .215, .232, 5, 'cift'), 'teker_kamyonet': (.39, .255, .235, 6, 'kalin'), 'teker_otobus': (.48, .28, .29, 0, 'sac')}   # yarıçap, en, jant yarıçapı, kol, biçim
+TEKER = {'teker_kompakt': (.31, .195, .205, 7, 'tek'), 'teker_sedan': (.33, .215, .232, 5, 'cift'), 'teker_kamyonet': (.39, .255, .235, 6, 'kalin'), 'teker_otobus': (.48, .28, .29, 0, 'sac'), 'teker_spor': (.345, .250, .262, 10, 'ince')}   # yarıçap, en, jant yarıçapı, kol, biçim
 def torna(k, prof, sg, loc, R, mt):
     """uçları açık döner yüzey (Kit.lathe uçları kapatır)"""
     n = sg * 3 if k.hi else sg; V = [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for r, z in prof for i in range(n)]; F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)]
@@ -358,11 +455,11 @@ def teker(ad):
             for i in range(72):
                 a = 2 * math.pi * i / 72
                 for s in (-1, 1): k.box((h * .22, .004, .012), (s * h * .69, math.cos(a) * (r - .0092), math.sin(a) * (r - .0092)), (a - math.pi / 2, 0, 0), SIYAH(), 0)
-        J = jant() if tip != 'sac' else jant('#8e9194', .45, .5); KY = duz('#1b1c1e', .55, .4); d0 = h * .30   # d0: arka plan derinliği
+        J = jant() if tip != 'sac' else jant('#8e9194', .45, .5); J = jant('#33363b', .3, .8) if tip == 'ince' else J; KY = duz('#1b1c1e', .55, .4); d0 = h * .30   # d0: arka plan derinliği
         if tip != 'sac':
             torna(k, [(j - .022, d0 - .03), (j - .020, h * .62), (j - .012, h * .80), (j - .006, h * .90), (j + .005, h * .90), (j + .007, h * .76)], sg, (0, 0, 0), R, J); torna(k, [(j - .015, d0 - .045), (.03, d0 - .045)], sg, (0, 0, 0), R, KY)
             torna(k, [(j * .80, d0 - .035), (j * .80, d0 - .022), (j * .42, d0 - .022), (j * .40, d0 - .010), (.0, d0 - .010)], sg, (0, 0, 0), R, duz('#77797b', .35, .9))
-            z1 = h * .62; w0, w1 = {'tek': (.030, .038), 'cift': (.020, .021), 'kalin': (.042, .050)}[tip]
+            z1 = h * .62; w0, w1 = {'tek': (.030, .038), 'cift': (.020, .021), 'kalin': (.042, .050), 'ince': (.019, .024)}[tip]
             for i in range(n):
                 for y in ((-1, 1) if tip == 'cift' else (0,)):
                     a = 2 * math.pi * i / n + math.pi / 2; V = []; m = 7 if hi else 3; F = []
@@ -373,9 +470,12 @@ def teker(ad):
                         for e in range(3): F.append((q * 4 + e, q * 4 + e + 1, q * 4 + e + 5, q * 4 + e + 4))
                     k.add(V, F, J, smooth_=False) if not hi else k.add(V, F, J, bevel=.004)
             torna(k, [(.066, z1 - .022), (.064, z1 + .004), (.052, z1 + .014), (.030, z1 + .016), (.027, z1 + .021), (0, z1 + .022)], 14, (0, 0, 0), R, J)
+            if tip == 'ince':   # disk delikleri (kaliper dönmez: ayrı varlık, kaliper())
+                if hi:
+                    for i in range(48): a = 2 * math.pi * (i // 2 + .5 * (i % 2)) / 24; k.cyl(.0045, .003, (d0 - .0215, math.cos(a) * j * (.70 if i % 2 else .55), math.sin(a) * j * (.70 if i % 2 else .55)), R, SIYAH(), 5, 0)
             if hi:
                 for i in range(5): a = 2 * math.pi * i / 5 + .3; k.cyl(.0075, .016, (z1 + .010, math.cos(a) * .045, math.sin(a) * .045), R, KY, 6, .001)
-                k.cyl(.024, .004, (z1 + .022, 0, 0), R, PARLAK(), 16, .001); k.box((.05, .055, .11), (d0 - .005, -j * .62, .03), (.0, 0, 0), duz('#8c1f1a', .4), .012)
+                k.cyl(.024, .004, (z1 + .022, 0, 0), R, PARLAK(), 16, .001); tip != 'ince' and k.box((.05, .055, .11), (d0 - .005, -j * .62, .03), (.0, 0, 0), duz('#8c1f1a', .4), .012)
         else:
             torna(k, [(j + .007, h * .78), (j + .004, h * .92), (j - .012, h * .90), (j - .020, h * .66), (j - .045, h * .40), (j - .085, h * .34), (.125, h * .46), (.105, h * .50), (.100, h * .86), (.085, h * .96), (0, h * .98)], sg, (0, 0, 0), R, J)
             if hi:
@@ -383,6 +483,17 @@ def teker(ad):
                 for i in range(8): a = 2 * math.pi * (i + .5) / 8; k.cyl(.022, .006, (h * .40, math.cos(a) * (j - .075), math.sin(a) * (j - .075)), R, SIYAH(), 10, 0)
         torna(k, [(j, -h * .78), (j - .02, -h * .5), (.02, -h * .5)], sg if hi else 14, (0, 0, 0), R, duz('#101011', .8)); return {}
     kur.__doc__ = ad; return kur
-TEKERLER = {ad: (512, teker(ad), 1500, .012) for ad in TEKER}
+def kaliper(ad):
+    """renkli fren kaliperi: tekerle aynı merkez, tekerle dönmez (OTO kaydında kaliper: 'kaliper_spor')"""
+    def kur(k):
+        r, w, j, n, tip = TEKER[ad]; d0 = w / 2 * .30; hi = k.hi
+        V = []; KA = duz('#c8261a', .35, coat=.5); q = 10 if hi else 4
+        for i in range(q + 1):
+            a = math.radians(-38 + 76 * i / q) + math.pi
+            for rr_, x in ((j * .56, d0 - .02), (j * .58, d0 + .022), (j * .86, d0 + .022), (j * .90, d0 - .02)): V.append((x, math.cos(a) * rr_, math.sin(a) * rr_))
+        k.add(V, [(i * 4 + e, i * 4 + e + 1, i * 4 + e + 5, i * 4 + e + 4) for i in range(q) for e in range(3)] + [(3, 2, 1, 0), tuple(q * 4 + e for e in range(4))], KA, bevel=.005)
+        return {}
+    kur.__doc__ = 'kaliper'; return kur
+TEKERLER = {**{ad: (512, teker(ad), 1500, .012) for ad in TEKER}, 'kaliper_spor': (128, kaliper('teker_spor'), 120, .012)}
 TASLAK['otobus'] = {}
-ARACLAR = {**{ad: (1024, arac(ad, {'otobus': 4300}.get(ad)), 6800, .05, 'uv') for ad in ('kompakt', 'sedan', 'kamyonet', 'otobus', 'taksi')}, **TEKERLER}
+ARACLAR = {**{ad: (1024, arac(ad, {'otobus': 4300}.get(ad)), 6800, .05, 'uv') for ad in ('kompakt', 'sedan', 'kamyonet', 'otobus', 'taksi')}, 'spor': (2048, arac('spor', 5600), 9000, .05, 'uv'), **TEKERLER}

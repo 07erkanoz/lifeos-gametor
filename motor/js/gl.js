@@ -10,9 +10,10 @@ export function initGL(canvas) {
   ext.pick = (av) => (ext.fmt = [['astc', ext.astc], ['bc7', ext.bptc], ['etc2', ext.etc], ['webp', 1]].find(([k, e]) => e && av.includes(k))[0]);
   ext.gpu = ext.dbg ? gl.getParameter(ext.dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); return gl;
 }
+const TANIM = (typeof location === 'undefined' ? '' : new URLSearchParams(location.search).get('tanim') || '').split(',').filter((t) => /^[A-Z]\w*$/.test(t));   // cihazda gölgelendirici ayıklama: ?tanim=YA1,YA2 her programa #define ekler
 export class Program {
   constructor(name, vs, fs, defs = [], plain = false) {
-    const D = '#version 300 es\n' + defs.map((d) => `#define ${d}\n`).join(''); const ex = (s) => s.replace(/#include "(.+?)"/g, (_, f) => INC[f]);
+    const D = '#version 300 es\n' + [...defs, ...TANIM].map((d) => `#define ${d}\n`).join(''); const ex = (s) => s.replace(/#include "(.+?)"/g, (_, f) => INC[f]);
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
     this.name = name; this.v = sh(gl.VERTEX_SHADER, D + (plain ? 'precision highp float;\n' : common) + ex(vs)); this.f = sh(gl.FRAGMENT_SHADER, D + (plain ? '' : common + light) + ex(fs)); this.p = gl.createProgram(); gl.attachShader(this.p, this.v); gl.attachShader(this.p, this.f); gl.linkProgram(this.p);
   }
@@ -21,6 +22,7 @@ export class Program {
     if (!gl.getProgramParameter(this.p, gl.LINK_STATUS)) throw new Error(this.name + ': ' + (gl.getShaderInfoLog(this.v) || '') + (gl.getShaderInfoLog(this.f) || '') + gl.getProgramInfoLog(this.p));
     this.u = {}; const n = gl.getProgramParameter(this.p, gl.ACTIVE_UNIFORMS); let unit = 0; gl.useProgram(this.p); this.tex = {};
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(this.p, i), l = gl.getUniformLocation(this.p, a.name); if (!l) continue; this.u[a.name] = l; if ([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_CUBE, gl.SAMPLER_3D, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_2D_ARRAY_SHADOW].includes(a.type)) { gl.uniform1i(l, unit); this.tex[a.name] = unit++; } }
+    if (unit > 16) throw new Error(`${this.name}: ${unit} doku; telefon ekran kartları gölgelendirici başına en çok 16 kabul eder: ${Object.keys(this.tex).join(' ')}`);
     ['Frame', 'Gok', 'Sahne'].forEach((n, i) => { const b = gl.getUniformBlockIndex(this.p, n); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(this.p, b, i); });
   }
   use(tex = {}) { if (!this.u) this.finish(); gl.useProgram(this.p); for (const k in this.tex) { const t = tex[k]; if (t) { gl.activeTexture(gl.TEXTURE0 + this.tex[k]); gl.bindTexture(t.target, t.tex); } } return this.u; }

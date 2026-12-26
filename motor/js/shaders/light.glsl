@@ -45,7 +45,12 @@ float heroAO(vec3 wp, vec3 n){ // kahraman altı temas karartması (analitik kut
 float blobAO(vec3 wp, vec3 n){ // hareketli nesnelerin çevresine düşürdüğü yumuşak temas karartması
   float o = 1.; int c = int(uWind.w+.5); for(int i=0;i<12;i++){ if(i>=c) break; vec4 b = uBlob[i]; vec3 d = b.xyz-wp; float l = dot(d,d), r = b.w*b.w; if(r<=0.||l>r*12.) continue; float k = clamp(dot(n,d)/sqrt(l+1e-5)*.75+.25,0.,1.)*r/(l+r*.35); o *= 1.-.82*min(k,1.)*(1.-smoothstep(6.,12.,l/r)); } return o;
 }
-vec3 envSpec(vec3 r, float rough){ float l = rough*5.; return mix(textureLod(tProbeA,r,l).rgb, textureLod(tProbeB,r,l).rgb, uProbe.x); }
+vec3 envSpec(vec3 r, float rough){ float l = rough*5.;
+#ifdef GOK
+  return textureLod(tProbeA,r,l).rgb; }
+#else
+  return mix(textureLod(tProbeA,r,l).rgb, textureLod(tProbeB,r,l).rgb, uProbe.x); }
+#endif
 vec3 envBRDF(vec3 f0, float rough, float nv){ vec4 r = rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); float a = min(r.x*r.x, exp2(-9.28*nv))*r.x+r.y; vec2 ab = vec2(-1.04,1.04)*a+r.zw; return f0*ab.x+ab.y; }
 // GGX + yüksekliğe bağlı Smith görünürlüğü. Işık birimleri Lambert için
 // pi çarpanını zaten içeriyor. Sıfıra yakın açılarda da sonlu kalır.

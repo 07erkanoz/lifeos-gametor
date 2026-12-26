@@ -23,11 +23,12 @@ export class AracCizer {
   gorunen(c) { if (c.ad) return c.ad; return (c.ad = c.tur === 'sedan' && !c.park && kar(c.renk) < this.taksi * 2.2 ? 'taksi' : c.tur); }
   boyasi(c) { return (c.boya ??= c.ad === 'taksi' ? TAKSI : c.ad === 'otobus' ? OTOBUS[c.renk % 3] : boyaSec(kar(c.renk + .5))); }
   // tek araç: gövde + dört teker. q: tam dönüş (fizikli araç), wy: teker yükseklikleri
-  parca(c, D, { uz = 0, gece = 0, q, susp } = {}) {
+  parca(c, D, { uz = 0, gece = 0, q, susp, hasar } = {}) {
     const ad = this.gorunen(c), o = this.tur[ad], b = this.boyasi(c), yat = c.yat = lerp(c.yat || 0, clamp((c.ivme || 0) * .006, -.035, .02), .12), Q = q || M.qmul(M.qyaw(c.yaw), Math.abs(yat) > .0005 ? M.qaxis(X, yat) : [0, 0, 0, 1]), p = [c.x, c.y, c.z], lod = uz < 14 ? 0 : uz < 45 ? 1 : 2;
-    D.push({ id: ad, mat: M.trs(p, Q, 1), tint: [b[0], b[1], b[2], 1 + clamp(c.fren || 0, 0, 1)], glow: c.park ? 0 : gece * 2.4, lod, yer: c.y, own: 1 }); if (uz > 110) return;
+    D.push({ id: ad, mat: M.trs(p, Q, 1), tint: [b[0], b[1], b[2], 1 + clamp(c.fren || 0, 0, 1)], glow: c.park ? 0 : gece * 2.4, lod, yer: c.y, own: 1, hasar }); if (uz > 110) return;
     if (!c.park && !q) { const d = M.clamp(Math.atan2(Math.sin(c.nyaw - c.oyaw), Math.cos(c.nyaw - c.oyaw)) * 30 * (o.dingil[1] - o.dingil[0]) / Math.max(c.v, 1.2), -.6, .6); c.st = lerp(c.st || 0, d, .12); }
-    for (let i = 0; i < 4; i++) { const sol = i & 1 ? 1 : -1, on = i < 2, y = susp ? susp[i] : o.r, w = M.add(p, M.qrot(Q, [sol * o.iz / 2, y, o.dingil[on ? 0 : 1]])), sp = M.qaxis(X, -(c.teker || 0) / o.r), yon = M.qmul(M.qaxis(Y, on ? c.st || 0 : 0), sp); D.push({ id: o.teker, mat: M.trs(w, M.qmul(Q, sol > 0 ? yon : M.qmul(yon, M.qaxis(Y, Math.PI))), 1), lod: lod + (uz > 8 ? 1 : 0) > 2 ? 2 : lod + (uz > 8 ? 1 : 0), noShadow: uz > 24, yer: c.y, own: 1, blob: false }); }
+    for (let i = 0; i < 4; i++) { const sol = i & 1 ? 1 : -1, on = i < 2, y = susp ? susp[i] : o.r, w = M.add(p, M.qrot(Q, [sol * o.iz / 2, y, o.dingil[on ? 0 : 1]])), sp = M.qaxis(X, -(c.teker || 0) / o.r), yon = M.qmul(M.qaxis(Y, on ? c.st || 0 : 0), sp); D.push({ id: o.teker, mat: M.trs(w, M.qmul(Q, sol > 0 ? yon : M.qmul(yon, M.qaxis(Y, Math.PI))), 1), lod: lod + (uz > 8 ? 1 : 0) > 2 ? 2 : lod + (uz > 8 ? 1 : 0), noShadow: uz > 24, yer: c.y, own: 1, blob: false });
+      if (o.kaliper && uz < 24) { const d = M.qaxis(Y, on ? c.st || 0 : 0); D.push({ id: o.kaliper, mat: M.trs(w, M.qmul(Q, sol > 0 ? d : M.qmul(d, M.qaxis([0, 0, 1], Math.PI))), 1), lod: 0, noShadow: true, yer: c.y, own: 1, blob: false }); } }   // kaliper direksiyonla döner, tekerle dönmez
   }
   // gece yol aydınlatması: en yakın araçların farları [x, z, yön x, yön z]
   farlar(trafik, eye, oto) { const L = [...trafik.arac, ...(oto ? [oto] : [])].map((c) => [Math.hypot(c.x - eye[0], c.z - eye[2]), c]).filter((a) => a[0] < 70).sort((a, b) => a[0] - b[0]).slice(0, 8); return L.map(([, c]) => { const f = [-Math.sin(c.yaw), -Math.cos(c.yaw)], b = this.tur[this.gorunen(c)].boy / 2; return [c.x + f[0] * b, c.z + f[1] * b, ...f]; }); }

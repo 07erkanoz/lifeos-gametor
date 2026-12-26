@@ -1,5 +1,6 @@
 precision highp float; in vec2 vUV; out vec4 o; uniform sampler2D tC, tD, tB; uniform vec2 uPx; uniform vec4 uG; // pozlama, zaman, vinyet, doygunluk
-uniform sampler2D tE; uniform float uPoz; uniform vec4 uL; // sıcaklık, uyarlamalı ayrıntı
+uniform sampler2D tE; uniform float uPoz; uniform vec4 uRenk; // renk işleme: karşıtlık, doygunluk, gölge/ışık ayrımı (0: kapalı)
+uniform vec4 uL; // sıcaklık, uyarlamalı ayrıntı
 #include "coc.glsl"
 vec3 aces(vec3 c){ return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.); }
 #ifdef AGX
@@ -21,6 +22,9 @@ vec3 tonDenge(vec3 renk) {
   kazanc *= (min(tepe,.8)+fazla/(1.+.25*fazla))/max(tepe,1e-7);
   return renk*mix(1.,kazanc,uL.y);
 }
+#ifdef HIZ
+uniform vec4 uHiz; // kaçış noktası, hız bulanıklığı
+#endif
 #ifdef SUALTI
 uniform vec4 uSu; // su çizgisinin ekrandaki yeri, eğimi, kırılma dalgası (piksel oranı), kenar koyuluğu
 #endif
@@ -46,6 +50,9 @@ void main(){ vec2 uv = vUV;
 #ifdef DOF
   vec4 d4 = texture(tD,uv); float k = max(abs(coc(m.a))*.5,d4.a); col = mix(col,d4.rgb,smoothstep(.35,1.3,k));
 #endif
+#ifdef HIZ
+  { vec2 hd = uv-uHiz.xy; float hk = uHiz.z*smoothstep(.20,.72,length(hd*vec2(1.,.75))); if(hk>.002){ float jt = fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); vec3 tp = col; for(int i=0;i<10;i++) tp += min(T(uv-hd*hk*(float(i)+jt)*.1),vec3(30.)); col = tp/11.; } }
+#endif
 #ifdef AGX
   { float a = 0., w = 0.; for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec4 s = texture(tAO,uv+(vec2(i,j)*2.-1.)*uPx*2.); a += s.r; w += 1.; } a /= w; col *= mix(vec3(1.),vec3(a),.85); }
 #endif
@@ -61,4 +68,5 @@ void main(){ vec2 uv = vUV;
   col = aces(col); float l = dot(col,vec3(.3,.59,.11)); col = mix(vec3(l),col,uG.w); col = pow(col,vec3(1./2.2)); col = mix(col,col*col*(3.-2.*col),.12);
 #endif
 
+  if(uRenk.x+uRenk.y+uRenk.z>.001){ float l = dot(col,vec3(.2126,.7152,.0722)); col = max(mix(vec3(l),col,1.+uRenk.y),0.); vec3 s = col*col*(3.-2.*col), e = mix(col,s,uRenk.x); col = mix(e,pow(e,vec3(1.18)),uRenk.x*.6); col += uRenk.z*(vec3(-.022,.000,.040)*(1.-smoothstep(0.,.42,l))+vec3(.045,-.004,-.018)*smoothstep(.35,.95,l)); col = clamp(col,0.,1.); }
   float n = fract(sin(dot(gl_FragCoord.xy+uG.y*61.,vec2(12.9898,78.233)))*43758.5453); col += (n-.5)*.008; o = vec4(col,1.); }

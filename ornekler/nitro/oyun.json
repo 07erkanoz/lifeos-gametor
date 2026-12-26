@@ -1,0 +1,40 @@
+{
+  "ad": "Nitro",
+  "kimlik": "com.gametor.nitro",
+  "surum": "0.1.0",
+  "surumKodu": 1,
+  "adres": "nitro.local",
+  "yon": "yatay",
+  "haritalar": [],
+  "paylasilan": [
+    "../../motor/ortak",
+    "../sehir/work",
+    "../karakol/work"
+  ],
+  "kaynaklar": {
+    "asphalt_02": "2k",
+    "asphalt_04": "2k",
+    "concrete_pavement": "2k",
+    "brick_pavement_02": "2k",
+    "painted_plaster_wall": "2k",
+    "white_plaster_02": "2k",
+    "red_brick_03": "2k",
+    "patterned_brick_wall_03": "2k",
+    "concrete_tile_facade": "2k",
+    "exterior_wall_cladding": "2k",
+    "concrete_layers_02": "2k",
+    "leafy_grass": "2k",
+    "granite_tile": "2k",
+    "grey_roof_01": "2k",
+    "roof_09": "2k",
+    "factory_wall": "2k"
+  },
+  "zeminBoy": 2048,
+  "cepheler": true,
+  "karakterler": ["sivil1","sivil2","sivil3","sivil4","sivil5","sivil6","sivil7","sivil8","sivil9"],
+  "agaclar": [
+    "tree_small_02",
+    "jacaranda_tree",
+    "island_tree_01"
+  ]
+}

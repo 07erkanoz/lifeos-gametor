@@ -1,0 +1,12 @@
+{
+  "ayna": { "renk": "Facade001", "isik": "Facade004", "sutun": 16, "kat": 10, "h": 3.6 },
+  "serit": { "renk": "Facade006", "isik": null, "sutun": 14, "kat": 8, "h": 3.6 },
+  "tugla": { "renk": "Facade018A", "isik": "Facade018C", "sutun": 6, "kat": 6, "h": 3.5, "kay": 0.5 },
+  "gri": { "renk": "Facade019A", "isik": "Facade019C", "sutun": 6, "kat": 6, "h": 3.5, "kay": 0.5 },
+  "kahve": { "renk": "Facade020A", "isik": "Facade020C", "sutun": 6, "kat": 6, "h": 3.5, "kay": 0.5 },
+  "mermer": { "renk": "Facade021A", "isik": "Facade021B", "sutun": 16, "kat": 12, "h": 3.6 },
+  "tas": { "renk": "Facade022A", "isik": "Facade022B", "sutun": 12, "kat": 12, "h": 3.6 },
+  "cam": { "renk": "Facade023A", "isik": "Facade023B", "sutun": 16, "kat": 8, "h": 3.7 },
+  "panel": { "renk": "Facade024A", "isik": "Facade024B", "sutun": 8, "kat": 12, "h": 3.6 },
+  "beton": { "renk": "Facade025A", "isik": "Facade025B", "sutun": 12, "kat": 12, "h": 3.6 }
+}

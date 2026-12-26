@@ -1,0 +1,82 @@
+{
+  "trashbag": {
+    "dosya": "../../sehir/blender/modeller/trashbag.glb",
+    "boy": 0.6,
+    "yon": 0,
+    "ucgen": 900,
+    "doku": 512,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/trashbag"
+  },
+  "utility_box_01": {
+    "dosya": "../../sehir/blender/modeller/utility_box_01.glb",
+    "boy": 1.5,
+    "yon": 0,
+    "ucgen": 700,
+    "doku": 512,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/utility_box_01"
+  },
+  "utility_box_02": {
+    "dosya": "../../sehir/blender/modeller/utility_box_02.glb",
+    "boy": 1.45,
+    "yon": 0,
+    "ucgen": 900,
+    "doku": 512,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/utility_box_02"
+  },
+  "planter_box_01": {
+    "dosya": "../../sehir/blender/modeller/planter_box_01.glb",
+    "boy": 0.45,
+    "yon": 0,
+    "ucgen": 900,
+    "doku": 512,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/planter_box_01"
+  },
+  "potted_plant_02": {
+    "dosya": "../../sehir/blender/modeller/potted_plant_02.glb",
+    "boy": 0.85,
+    "yon": 0,
+    "ucgen": 3000,
+    "doku": 512,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/potted_plant_02"
+  },
+  "outdoor_table_chair_set_01": {
+    "dosya": "../../sehir/blender/modeller/outdoor_table_chair_set_01.glb",
+    "boy": 0.95,
+    "yon": 0,
+    "ucgen": 3500,
+    "doku": 1024,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/outdoor_table_chair_set_01"
+  },
+  "cardboard_box_01": {
+    "dosya": "../../sehir/blender/modeller/cardboard_box_01.glb",
+    "boy": 0.4,
+    "yon": 0,
+    "ucgen": 500,
+    "doku": 256,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/cardboard_box_01"
+  },
+  "standing_chalkboard_01": {
+    "dosya": "../../sehir/blender/modeller/standing_chalkboard_01.glb",
+    "boy": 1.05,
+    "yon": 0,
+    "ucgen": 500,
+    "doku": 256,
+    "lisans": "CC0-1.0",
+    "kaynak": "https://polyhaven.com/a/standing_chalkboard_01"
+  },
+  "kavram_araba": {
+    "dosya": "modeller/kavram_araba.glb",
+    "hammadde": true,
+    "boy": 1.15,
+    "lisans": "CC-BY-4.0",
+    "kaynak": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+    "atif": "\"Car Concept\" © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); aslı: Unity Fan, CC0. Değiştirildi: logolar, plaka ve dokular çıkarıldı; oran, arka yüz, ön girişler ve malzemeler yeniden yapıldı."
+  }
+}

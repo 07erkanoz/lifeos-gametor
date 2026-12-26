@@ -9,7 +9,7 @@ Image.MAX_IMAGE_PIXELS = None
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/blender')
 import yol; from yol import WORK, OUT, ARAC, HARITALAR, bul
 ASTC = ARAC + '/dl_astc/bin/astcenc-avx2'; ETC = ARAC + '/dl_etcpak/build/etcpak'
-args = sys.argv[1:]; J = int(args[args.index('-j') + 1]) if '-j' in args else 4; FMT = (args[args.index('--fmt') + 1] if '--fmt' in args else 'astc,etc2,bc7,webp').split(','); what = [a for a in args if a in ['shared', 'zemin', 'karakter', 'agac'] + HARITALAR] or (['karakter'] if yol.OYUN.get('karakterler') else []) + (['agac'] if yol.OYUN.get('agaclar') else []) + ['shared'] + HARITALAR
+args = sys.argv[1:]; J = int(args[args.index('-j') + 1]) if '-j' in args else 4; FMT = (args[args.index('--fmt') + 1] if '--fmt' in args else 'astc,etc2,bc7,webp').split(','); what = [a for a in args if a in ['shared', 'zemin', 'karakter', 'agac', 'cephe'] + HARITALAR] or (['karakter'] if yol.OYUN.get('karakterler') else []) + (['agac'] if yol.OYUN.get('agaclar') else []) + (['cephe'] if yol.OYUN.get('cepheler') else []) + ['shared'] + HARITALAR
 os.makedirs(OUT, exist_ok=True); os.makedirs(WORK + '/geo', exist_ok=True)
 s2l = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); l2s = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 1e-9), 1 / 2.4) - .055)
 def doldur(z):
@@ -159,6 +159,13 @@ if 'karakter' in what:
         info[n] = dict(kemik=np.round(z['kemik'], 5).tolist(), hiza=np.round(z['hiza'], 6).tolist()); jf = bul(f'karakter/{n}.json'); st = json.load(open(jf)).get('stil') if os.path.exists(jf) else None; info[n].update(dict(stil=st) if st else {})
     open(WORK + '/geo/karakter.bin', 'wb').write(blob); json.dump(dict(geo=geo, info=info), open(WORK + '/geo/karakter.json', 'w'))
     for k in ('bin', 'json'): shutil.copyfile(f'{yol.MOTOR}/hareket/hareket.{k}', f'{OUT}/hareket.{k}')
+if 'cephe' in what and yol.OYUN.get('cepheler'):   # fotoğraf cepheler (gametor.mjs cepheler): renk, gece ışığı, normal + pürüz + metal. Tablo doku başlığında gider
+    TB = json.load(open(yol.MOTOR + '/pipeline/cepheler.json')); L = list(TB) if yol.OYUN['cepheler'] is True else yol.OYUN['cepheler']; C = yol.PROJE + '/blender/dokular/cephe/'; oku = lambda n, k, b=0.: load(f'{C}{n}_{k}.jpg') if os.path.exists(f'{C}{n}_{k}.jpg') else np.full((1024, 1024, 3), b, np.float32); E = []; N = []
+    for n in L:
+        m = oku(n, 'metal')[..., 0]; nr = oku(n, 'normal', .5); N.append(np.dstack([nr[..., 0], nr[..., 1], oku(n, 'puruz', .6)[..., 0], m])); e = oku(n, 'isik')[..., :3]
+        if not TB[n].get('isik'): t = (np.arange(1024) / 1024 * TB[n]['kat']) % 1; e = m[..., None] * (np.array([.86, .78, .62]) * (1 - .45 * t)[:, None])[:, None, :].astype(np.float32)   # ışık haritası yoksa cam alanı yanar
+        E.append(e)
+    encode('cephe_a', [oku(n, 'renk')[..., :3] for n in L], True, '6x6', ek=dict(tablo=[dict(ad=n, sutun=TB[n]['sutun'], kat=TB[n]['kat'], h=TB[n]['h'], kay=TB[n].get('kay', 0)) for n in L])); encode('cephe_e', E, True, '6x6'); encode('cephe_n', N, False, '6x6')
 if 'agac' in what:   # taranmış ağaçlar (blender/taranmis.py): agac.bin kartlar ve gövde, agac_tam.bin tek tek yapraklar (yalnız ultra kademe indirir)
     L = yol.OYUN['agaclar']; img = lambda n, k, s=None: load(bul(f'agac/{n}_{k}.png'))[::-1] if s is None else np.asarray(Image.open(bul(f'agac/{n}_{k}.png')).convert('RGBA').resize((s, s), Image.LANCZOS)).astype(np.float32) / 255
     def kenar(a):   # saydam yerler komşu yaprağın rengini alır; uzakta kenar kararmaz
@@ -182,7 +189,7 @@ if 'agac' in what:   # taranmış ağaçlar (blender/taranmis.py): agac.bin kart
             tab.append(q)
         open(f'{OUT}/{ad}.bin', 'wb').write(blob); json.dump(dict(ad=L, tablo=tab), open(f'{OUT}/{ad}.json', 'w')); print(ad, len(blob) // 1024, 'KB')
 for m in what:
-    if m in ('shared', 'zemin', 'karakter', 'agac'): continue
+    if m in ('shared', 'zemin', 'karakter', 'agac', 'cephe'): continue
     D = f'{WORK}/maps/{m}'; O = f'{OUT}/{m}'; os.makedirs(O, exist_ok=True)
     def lm(z):
         v = z['vis'].astype(np.float32); a = z['amb'].astype(np.float32); f = v.shape[0] // a.shape[0]

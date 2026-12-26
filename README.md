@@ -12,6 +12,7 @@ GameTor is not a wrapper around Unity, Unreal or Godot. The renderer, physics, i
 
 | | |
 |---|---|
+| ![Nitro](docs/img/nitro.jpg) **Nitro**: arcade street racing. Drift, nitro, ramps, three rivals, civilian traffic, cars that dent and scratch. | ![Nitro jump](docs/img/nitro-ucus.jpg) Ramps throw the car 40 to 70 m. Press drift in the air for a full spin. |
 | ![Çınar](docs/img/cinar.jpg) **Çınar**: side-scrolling forest adventure told with story cards. Question crates, seven kinds of enemies, checkpoints. One recipe file and one level file. | ![Lokma](docs/img/lokma.jpg) **Lokma**: a hungry shark that never gets full. Living sea with reefs, a wreck, fish schools, swimmers and a beach. One recipe file. |
 | ![Zemberek](docs/img/zemberek.jpg) **Zemberek**: 3D platformer. Moving platforms, double jump, springs. | ![Fener Yolu](docs/img/fener-yolu.jpg) **Fener Yolu**: 2.5D side-scroller. Plays on one line, drawn in full 3D. |
 | ![Böcek Avı](docs/img/bocek-avi.jpg) **Böcek Avı**: first-person shooter. Waves of wind-up bugs, crates you can knock over. | ![Gülle](docs/img/gulle.jpg) **Gülle**: physics demolition in an open desert. Hinges, ropes, stacks. |
@@ -27,6 +28,9 @@ The picture at the top is **Yosun Postası**, a truck delivery game with suspens
 - **Indoor levels from text:** a level drawn as ASCII rows becomes geometry, collision and light in about a quarter of a second, with no baking. Up to 16 live lights with soft shadows, visible light beams and water reflections (`Bolum`, `SahneCizici`).
 - **2.5D platforming kit:** running, ledge grabbing, chains, rolling, crates, patrolling guards, cloth strips and a framing side camera (`Platformcu`, `Bekci`, `SahneKamera`).
 - **Living sea:** a cut-away ocean seen above and below the surface at once. Light that fades with depth, caustics, sun shafts, foam, shore waves, swaying kelp, bubbles and splashes (`Deniz`, `DenizCizici`). Swimming, buoyancy, breaching and fish schools have their own physics (`Yuzucu`, `Suru`), and swimmers float, paddle and flee (`Yuzen`). Comes with build scripts for 72 sea models, from clownfish to a sunken ship.
+- **Arcade racing kit:** drift and nitro car with driving assist, jumps and air spins, rivals that catch up or wait, laps, countdown and standings, civilian traffic that gets knocked out of its lane, near-miss rewards, spectators and lit barriers (`YarisAraci`, `Yaris`, `seyirci`, `pistBariyeri`, `rampaCiz`).
+- **Car damage without extra modelling:** panels bend where they were hit, paint scrapes off, glass cracks and lamps go out, on any car (`AracHasari`).
+- **Wet streets and paint:** real-time planar mirror on wet roads, a live reflection cube for car paint, rain, spray, tyre marks, speed blur and colour grading.
 - **Ready-made games from one recipe:** describe the level, creatures and goals; the engine runs the rest: `platformOyunu` (2.5D stealth platformer), `maceraOyunu` (story adventure), `oburOyunu` (hungry shark).
 - **Cameras:** chase, orbit, first person, side view (2.5D).
 - **World building:** terrain, dunes, rivers, ponds, roads, scattered plants and props, tabletop diorama or open sky.
@@ -77,6 +81,41 @@ const sh = new Shell({
 sh.boot();
 ```
 
+### A sea game
+
+![Lokma at the surface](docs/img/lokma-yuzey.jpg)
+![Lokma in the reef](docs/img/lokma-resif.jpg)
+
+`oburOyunu` runs a whole hungry-shark game from one recipe: sea floor, plants, creatures, missions. No map to bake; you only bake the sea models (`gametor varlik`). [`ornekler/lokma/src/main.js`](ornekler/lokma/src/main.js) is the full example.
+
+```js
+import { oburOyunu } from 'gametor';
+oburOyunu({
+  ad: 'Reef', giris: 'Swim, eat, grow.',
+  deniz: { x0: -120, x1: 120, tohum: 4, taban: [[-140, 5], [-110, 0], [-80, -8], [0, -18], [120, -14]],
+    serpme: [{ id: 'mercan_dal', adet: 200, x: [-90, 60], z: [-34, -1.2], boy: [.7, 1.6] }], esya: [] },
+  kural: { baslangic: [-70, -4], canlilar: [{ tur: 'hamsi', adet: 300, grup: 60, x: [-90, 100], y: [-10, -2] }] },
+});
+```
+
+### A racing game
+
+![Nitro at night in the rain](docs/img/nitro-gece.jpg)
+
+Draw a closed line, and the engine turns it into a city street with barriers, corner arrows, ramps, rivals and traffic. The parts, shown without drawing and input:
+
+```js
+const Y = track();                                    // [[x, z], ...] closed centre line
+const race = new Yaris(world, Y, { tur: 3, rakip: [{ ad: 'Kaya', guc: .03, boya: [.6, .05, .03] }], trafik: 8 });
+const car = new YarisAraci(world), damage = new AracHasari({ ...YARIS });
+race.basla(car);                                      // grid and countdown
+race.adim(dt, { x, gaz: 1, fren, drift, nitro });     // 120 Hz: player, rivals, traffic, laps
+race.sira();                                          // your position
+for (const e of car.olay.splice(0)) if (e.tur === 'carp') damage.vur(car, e);   // dent where it hit
+```
+
+[`ornekler/nitro`](ornekler/nitro) is the full example: `src/pist.js` is the track, `src/main.js` the game. Add `?gece` to the address for the rainy night version above.
+
 | Command | What it does |
 |---|---|
 | `gametor yeni` | new game from the template |
@@ -104,13 +143,15 @@ The repo ships an MCP server (`.mcp.json`), so Claude Code and other MCP clients
 
 ## Status
 
-Version 0.2, early. Measured at 60 FPS on one high-end phone (Adreno 840); mid-range and low-end phones have not been measured. The Windows package has only been opened under Wine, where the 3D view stayed black, and the iOS shell has not been built on a device.
+Version 0.2, early. Measured at 60 FPS on one high-end phone (Adreno 840); mid-range and low-end phones have not been measured. That figure is from before Nitro got rivals, traffic and spectators; the current version has not been measured on a phone, and its trees show without leaves on that phone. The Windows package has only been opened under Wine, where the 3D view stayed black, and the iOS shell has not been built on a device.
 
 ## Credits
 
-All third-party material in this repo is CC0 1.0:
+Third-party material in this repo is CC0 1.0, except the race car listed first:
 
-- Models in `ornekler/*/blender/modeller`: [Poly Haven](https://polyhaven.com), and the street lantern from the [Khronos glTF sample assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern). Each `modeller.json` lists the source of every model.
+- The race car in `ornekler/nitro` is a modified version of "[Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)" © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Logos, plate and textures were removed; proportions, rear, intakes and materials were rebuilt. Keep this credit if you use the car.
+- Building facades are fetched from [ambientCG](https://ambientcg.com) when you package.
+- Other models in `ornekler/*/blender/modeller`: [Poly Haven](https://polyhaven.com), and the street lantern from the [Khronos glTF sample assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern). Each `modeller.json` lists the source of every model.
 - Animation clips in `motor/hareket`: Universal Animation Library by [Quaternius](https://quaternius.com).
 - Characters are built with the CC0 bodies, clothes and hair of [MakeHuman](http://www.makehumancommunity.org), downloaded separately.
 

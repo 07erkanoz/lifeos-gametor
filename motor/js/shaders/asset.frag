@@ -16,6 +16,15 @@ uniform sampler2DArray tGA;
 uniform float uYer; uniform sampler2DArray tGA; // yapının durduğu zemin kotu
 #endif
 uniform float uGlow; uniform vec4 uTint;
+#if defined(DYN)&&defined(GOK)&&!defined(SKIN)
+#define CILA
+in vec4 vHas;
+float hg(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec4 h = fract(sin(vec4(dot(i,vec2(12.99,78.23)),dot(i+vec2(1.,0.),vec2(12.99,78.23)),dot(i+vec2(0.,1.),vec2(12.99,78.23)),dot(i+1.,vec2(12.99,78.23))))*43758.55); return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }
+uniform samplerCube tCevre; uniform float uCila, uKupN; uniform vec3 uKup[6];   // araçla gezen çevre küpü; 1: boya cilası açık
+// Küpün her yüzü ayrı karede çizilir. Işını yüzün çekildiği yerden ~15 m uzaktaki çevreyle kesiştirince yansıma
+// yüz yenilenene dek yerinde donmaz, araçla birlikte akar.
+vec3 kupYon(vec3 r){ vec3 a = abs(r); int i = a.x>=a.y&&a.x>=a.z ? (r.x>0.?0:1) : a.y>=a.z ? (r.y>0.?2:3) : (r.z>0.?4:5); vec3 o = vP-uKup[i]; float R = r.y<-.25 ? 5. : 15., b = dot(o,r), k = b*b-dot(o,o)+R*R; return k>0. ? o+r*(sqrt(k)-b) : r; }
+#endif
 void main(){
   vec3 n = normalize(vN);
 #ifdef TRAY
@@ -34,9 +43,15 @@ void main(){
   if(uTint.a>.5) em *= smoothstep(.12,.4,em); // araç lambasının kenarı parlamasın
 #endif
 #if defined(DYN) && !defined(SKIN)
-  vec3 alb; float fren = 0.;
-  if(uTint.a>.5){ float mn = min(a.r,min(a.g,a.b)), mx = max(a.r,max(a.g,a.b)), k = smoothstep(.02,.13,mn)*(1.-smoothstep(.12,.3,(mx-mn)/max(mx,.01)))*(1.-smoothstep(.15,.5,metal))*(1.-step(.03,em)); alb = a.rgb*mix(vec3(1.),uTint.rgb*1.15,k); fren = (uTint.a-1.)*smoothstep(1.6,2.6,a.r/max(a.g,.02)); } // araç boyası: yalnız açık ve renksiz yerler boyanır, cam ve farlar kalır; a-1: fren lambası
+  vec3 alb; float fren = 0., boya = 0.;
+  if(uTint.a>.5){ float mn = min(a.r,min(a.g,a.b)), mx = max(a.r,max(a.g,a.b)), k = smoothstep(.02,.13,mn)*(1.-smoothstep(.12,.3,(mx-mn)/max(mx,.01)))*(1.-smoothstep(.15,.5,metal))*(1.-step(.03,em)); alb = a.rgb*mix(vec3(1.),uTint.rgb*1.15,k); boya = k; fren = (uTint.a-1.)*smoothstep(1.6,2.6,a.r/max(a.g,.02)); } // araç boyası: yalnız açık ve renksiz yerler boyanır, cam ve farlar kalır; a-1: fren lambası
   else alb = a.rgb*uTint.rgb;
+#ifdef CILA
+  if(vHas.w>.02&&uTint.a>.5){ vec3 l = vHas.xyz; float hs = vHas.w; vec2 q = abs(n.y)>.75 ? l.zx : vec2(l.z+l.x*.8,l.y);   // sürtünme çizikleri aracın boyunca uzanır
+    float bolge = hg(q*vec2(3.1,5.)+3.), ince = hg(q*vec2(9.,150.))*.65+hg(q*vec2(31.,420.))*.35, k = smoothstep(.0,.16,ince-1.02+hs*.50*(.45+1.1*bolge))*step(.1,boya+em), sac = smoothstep(.10,.22,ince-1.02+hs*.50*(.45+1.1*bolge));
+    if(boya<.1&&t.z<.12&&max(a.r,max(a.g,a.b))<.12&&em<.03){ vec2 c = q*9.+hg(q*14.)*1.6; float cat = 1.-smoothstep(.0,.05,abs(hg(c)-.5)), g = cat*smoothstep(.2,.5,hs); alb = mix(alb,vec3(.5),g); rough = mix(rough,.8,g); }   // çatlak cam
+    else { alb = mix(alb,mix(vec3(.035,.036,.04),vec3(.34,.35,.37),sac),k); rough = mix(rough,.5,k); boya *= 1.-k; float kir = hs*(.25+.45*bolge); alb *= 1.-kir; ao *= 1.-.4*kir; } if(hs>.55) em *= .06; }
+#endif
 #else
   vec3 alb = a.rgb*uTint.rgb;
 #endif
@@ -84,7 +99,19 @@ void main(){
   c += alb*em*uGlow; o = vec4(sahneSis(c,vP), vD); return;
 #endif
 #ifndef SAHNE
+#ifdef CILA
+  vec3 cil = vec3(0.); if(uCila>.5&&uTint.a>.5){ // iki kat boya: altta pullu metalik renk, üstte çevreyi yansıtan cila. Camda yalnız yansıma.
+    vec3 v = normalize(uCam.xyz-vP); float koyu = 1.-smoothstep(.05,.16,max(a.r,max(a.g,a.b))), cam = (1.-smoothstep(.08,.20,t.z))*koyu*(1.-boya), par = max(boya,cam), so = mix(.35,1.,ao)*step(em,.1);
+    vec3 nc = normalize(mix(N,n,max(boya*.85,cam))), rf = reflect(-v,nc); float nv = max(dot(nc,v),0.), Fr = mix(.09+.09*boya,1.,pow(1.-nv,5.));
+    float yay = length(fwidth(rf))*uKupN*.5, lod = max(log2(max(yay,1.)),max(rough*4.-.3,cam*1.2));   // eğri yüzeyde örnek aralığı kadar bulanık: kıvılcımlanmaz
+    float dam = 0.; if(uSunCol.w>.2&&boya>.1){ vec2 q = vUV*230.; vec2 i = floor(q), f = fract(q)-.5; float h = fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453); f -= (vec2(h,fract(h*17.3))-.5)*.5; float r = .08+.14*fract(h*7.7); dam = step(.6,h)*smoothstep(r,r*.4,length(f))*smoothstep(5.,2.,vD); rf = normalize(rf+(T*f.x+B*f.y)*im*dam*1.4); }   // boya üstünde su damlası, yalnız yakında
+    vec3 y1 = min(textureLod(tCevre,kupYon(rf),lod).rgb,vec3(12.)); cil = y1*(Fr*par*mix(1.,.8,cam)+max(metal,0.)*.4*(1.-par))*so;
+    vec3 pul = textureLod(tCevre,kupYon(reflect(-v,normalize(N+n*2.))),4.).rgb; cil += pul*alb*boya*so*(.10+.95*nv*nv*nv); alb *= mix(1.,.34,boya); }   // pul: karşıdan parlak, kenara doğru koyu
+#endif
   vec3 c = shade(vP, alb, N, rough, metal, ao, amb, vis);
+#ifdef CILA
+  c += cil;
+#endif
 #else
   c = vec3(0.);
 #endif
